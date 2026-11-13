@@ -26,6 +26,7 @@ MonoBehaviour:
   - {fileID: 3341990886318005423, guid: 3f5041f64ebb0f347b1f0874e95aabf5, type: 3}
   airJumps: 1
   airDashes: 1
+  signature: 0
   unlock: 0
   unlockTarget: 0
   unlockText: 

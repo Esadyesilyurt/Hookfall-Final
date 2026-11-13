@@ -27,6 +27,7 @@ MonoBehaviour:
   - {fileID: 7598513487974431968, guid: fc8fa384edcfd29488d7e0b4b31681b1, type: 3}
   airJumps: 1
   airDashes: 1
+  signature: 5
   unlock: 1
   unlockTarget: 420
   unlockText: Hold the watch for 7:00 in one run

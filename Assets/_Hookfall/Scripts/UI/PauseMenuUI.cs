@@ -150,7 +150,7 @@ namespace Hookfall.UI
                 foreach (ItemBase item in combat.Items) if (item.IsPassive) ItemRow(item);
             }
             if (stats != null)
-                foreach (StatType stat in Enum.GetValues(typeof(StatType))) StatCell(stat);
+                foreach (StatType stat in Enum.GetValues(typeof(StatType))) if (stats.Offers(stat)) StatCell(stat);
             FillSynergies();
         }
 
@@ -270,8 +270,16 @@ namespace Hookfall.UI
                 HorizontalLayoutGroup keyRow = UIFactory.Row(keys, 8f, 0, TextAnchor.MiddleLeft);
                 keyRow.childForceExpandHeight = false;
                 foreach (string key in Controls[i, 0].Split(new[] { "  " }, StringSplitOptions.RemoveEmptyEntries)) UIFactory.KeyCap(keys, key, 42f);
-                UIFactory.Sized(UIFactory.Text(row, "Action", Controls[i, 1], 24f, UITheme.Text, TextAlignmentOptions.Left), 880f, 46f);
+                UIFactory.Sized(UIFactory.Text(row, "Action", Controls[i, 0] == "RMB" ? RightClick() : Controls[i, 1], 24f, UITheme.Text, TextAlignmentOptions.Left), 880f, 46f);
             }
+        }
+
+        /// <summary>What the right mouse button does for the character being played.</summary>
+        private static string RightClick()
+        {
+            SignatureAbility ability = SignatureAbility.Current;
+            return ability == null ? Loc.T("Zip: a power swing; keep holding to reel in")
+                : SignatureInfo.Name(ability.Kind) + ": " + SignatureInfo.Description(ability.Kind);
         }
 
         private static string Tier(bool reached, string text) => reached ? $"<color=#{UITheme.Hex(UITheme.Text)}>{text}</color>" : text;
@@ -291,7 +299,9 @@ namespace Hookfall.UI
                 case StatType.Regen: return $"{stats.Regen:0.0}/s";
                 case StatType.XPGain: return $"×{stats.XPMultiplier:0.00}";
                 case StatType.Luck: return $"×{stats.LuckMultiplier:0.00}";
-                case StatType.ZipCooldown: return $"{stats.ZipCooldown:0.0} s · {stats.ZipCharges}×";
+                case StatType.ZipCooldown:
+                    SignatureAbility ability = SignatureAbility.Current;
+                    return ability == null ? $"{stats.ZipCooldown:0.0} s · {stats.ZipCharges}×" : $"{ability.CooldownSeconds:0.0} s · {ability.MaxCharges}×";
                 case StatType.Lifesteal: return $"{stats.Lifesteal * 100f:0}%";
                 default: return $"{stats.ZipRange:0} m";
             }

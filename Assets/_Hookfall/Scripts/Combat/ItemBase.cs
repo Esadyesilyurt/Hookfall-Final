@@ -44,6 +44,8 @@ namespace Hookfall.Combat
         public Rarity Rarity => rarity;
         /// <summary>Passive items tick all the time and take a passive slot instead of an attack slot.</summary>
         public virtual bool IsPassive => false;
+        /// <summary>Only worth having where the right click is the Zip (the Tether Coil).</summary>
+        public virtual bool NeedsZip => false;
         public virtual float Damage => baseDamage * (Stats != null ? Stats.DamageMultiplier : 1f)
             * (Synergy != null ? Synergy.DamageMultiplier * (1f + Synergy.SchoolDamageBonus(this)) : 1f);
         protected float BaseDamage => baseDamage;

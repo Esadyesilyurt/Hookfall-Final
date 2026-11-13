@@ -269,6 +269,16 @@ namespace Hookfall.UI
                 23f, open ? UITheme.Text : UITheme.Gold, TextAlignmentOptions.TopLeft), -1f, 78f);
             UIFactory.FitText(about, 15f);
 
+            // The right mouse button: the Warden's Zip or the character's own ability (2026-11-13).
+            RectTransform rightClick = UIFactory.Item(detail, "Right Click", -1f, 62f);
+            HorizontalLayoutGroup clickRow = UIFactory.Row(rightClick, 14f, 0, TextAnchor.MiddleLeft);
+            clickRow.childForceExpandHeight = false;
+            UIFactory.Icon(rightClick, UISkin.Icon(SignatureInfo.Icon(character.signature)), 54f);
+            TextMeshProUGUI clickText = UIFactory.Sized(UIFactory.Text(rightClick, "Text",
+                $"<b><color=#{UITheme.Hex(SignatureInfo.Color(character.signature))}>{Loc.T("RIGHT CLICK")}  ·  {Loc.Upper(SignatureInfo.Name(character.signature))}</color></b>\n" +
+                SignatureInfo.Description(character.signature), 19f, UITheme.Text, TextAlignmentOptions.Left), 740f, 60f);
+            UIFactory.FitText(clickText, 13f);
+
             if (!open)
             {
                 // The unlock quest and how far it is.

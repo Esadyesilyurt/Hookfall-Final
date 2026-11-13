@@ -44,3 +44,30 @@ icon('Trophy', () => part(S.star(128, 110, 5, 86, 38), C.gold, { gloss: [104, 80
 icon('Quest', () => part(S.rrect(52, 36, 152, 196, 12), C.bone) + part(S.rrect(92, 22, 72, 34, 10), C.gold, { stroke: 8 }) +
   [96, 140, 184].map((y, i) => (i < 2 ? part(S.poly([[76, y], [86, y - 10], [96, y + 2], [116, y - 22], [126, y - 12], [96, y + 22]]), C.green, { stroke: 6, shift: [-2, -3] })
     : part(S.rrect(78, y - 14, 30, 30, 5), C.white, { stroke: 6 })) + `<path d="M138 ${y} H184" stroke="${C.woodD}" stroke-width="8" stroke-linecap="round"/>`).join(''));
+
+// ---------------------------------------------------------------- the characters' own right clicks (2026-11-13)
+
+icon('Retrace', () => glow(128, 128, 118, C.orange, 0.4) +
+  flipX(part(S.arcArrow(128, 128, 86, 60, 330, 24, 62), C.orange, { dark: C.ember, stroke: 9 })) +
+  part(S.poly([[134, 90], [84, 128], [134, 166]]), C.white, { stroke: 8 }) + part(S.poly([[186, 90], [136, 128], [186, 166]]), C.white, { stroke: 8 }));
+
+icon('Bastion', () => glow(128, 150, 120, C.gold, 0.45) +
+  part('M26 200 A102 102 0 0 1 230 200 Z', C.gold, { dark: C.goldD, stroke: 10 }) +
+  part('M56 200 A72 72 0 0 1 200 200 Z', C.amber, { stroke: 7 }) +
+  part(S.shield(128, 160, 34, 40), C.steel, { dark: C.iron, stroke: 8 }) + part(S.rrect(14, 196, 228, 24, 9), C.stone, { dark: C.stoneD, stroke: 8 }));
+
+icon('LightLance', () => glow(128, 128, 122, C.purple, 0.45) +
+  rot(part(S.kite(128, 128, 22, 120, 120), C.white, { dark: '#C9B8FF', stroke: 9 }) + flat(S.kite(128, 128, 7, 98, 98), C.gold), 45) +
+  sparkle(62, 66, 20, C.gold) + sparkle(196, 194, 15, C.white) + sparkle(204, 56, 11, C.pink));
+
+icon('CinderTrail', () => glow(150, 112, 112, C.orange, 0.45) +
+  line('M22 226 C70 218 106 172 128 134', C.ember, 28) + line('M26 222 C72 212 104 168 124 136', C.fire, 12) +
+  part(S.flame(168, 100, 46), C.orange, { dark: C.ember, stroke: 9 }) + flat(S.flame(168, 124, 22), C.gold) +
+  [[58, 182, 8], [94, 204, 6], [40, 154, 6]].map(([x, y, r]) => part(S.circle(x, y, r), C.gold, { stroke: 5 })).join(''));
+
+icon('WintersGaze', () => glow(128, 128, 124, C.ice, 0.5) +
+  part('M16 128 C60 56 196 56 240 128 C196 200 60 200 16 128 Z', C.white, { dark: C.glass, stroke: 10 }) +
+  part(S.circle(128, 128, 48), C.ice, { dark: '#4E9CCB', stroke: 8 }) + snowflake(128, 128, 32, C.white, 8));
+
+icon('Thunderstep', () => glow(156, 118, 112, C.gold, 0.45) + streaks(100, 66, [58, 76, 58], 42, C.blue) +
+  part(S.bolt(166, 112, 92), C.gold, { dark: C.amber, stroke: 9 }) + line(S.ellipse(150, 220, 64, 16), C.white, 8));

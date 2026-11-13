@@ -147,7 +147,7 @@ namespace Hookfall.Player
 
             if (mouse.leftButton.wasPressedThisFrame && Time.time - lastThrowTime >= rethrowCooldown)
                 TryThrow(false);
-            if (mouse.rightButton.wasPressedThisFrame && zipCharges > 0)
+            if (mouse.rightButton.wasPressedThisFrame && zipCharges > 0 && (stats == null || stats.UsesZip))   // others: SignatureAbility
                 TryThrow(true);
             if (buttonsDetached) return;
             if (mouse.leftButton.wasReleasedThisFrame && !zipThrow && !IsZipping)

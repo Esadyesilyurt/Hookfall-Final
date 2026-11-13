@@ -8,6 +8,7 @@ using Hookfall.Combat.Items;
 using Hookfall.Core;
 using Hookfall.Enemies;
 using Hookfall.Player;
+using Hookfall.Player.Abilities;
 using Hookfall.Progression;
 using Hookfall.UI;
 using Hookfall.World;
@@ -155,6 +156,13 @@ namespace Hookfall.EditorTools
             player.AddComponent<ChoiceTokens>();   // rerolls, banishes, skips (2026-11-10); before LevelUpSystem, which looks for it
             var levelUp = player.AddComponent<LevelUpSystem>();
             player.AddComponent<FlowChain>();      // the flight chain (2026-11-10)
+            // Each character's own right click (2026-11-13), all off; CharacterLoadout turns on the one its character names.
+            AddAbility<Retrace>(player, 14f, 1);
+            SetRef(AddAbility<Bastion>(player, 15f, 1), "domeMaterial", Mat("M_Aura"));
+            AddAbility<LightLance>(player, 6f, 1);
+            AddAbility<CinderTrail>(player, 12f, 1);
+            AddAbility<WintersGaze>(player, 15f, 1);
+            AddAbility<Thunderstep>(player, 6f, 2);
 
             var ropeGo = new GameObject("Rope") { layer = Layers.NoOutline };
             ropeGo.transform.SetParent(player.transform, false);
@@ -512,6 +520,16 @@ namespace Hookfall.EditorTools
             return warden;
         }
 
+        private static T AddAbility<T>(GameObject player, float cooldown, int charges) where T : SignatureAbility
+        {
+            var ability = player.AddComponent<T>();
+            SetFloat(ability, "cooldown", cooldown);
+            SetInt(ability, "maxCharges", charges);
+            SetRef(ability, "effectMaterial", ToonSetup.ParticleMaterial());
+            ability.enabled = false;
+            return ability;
+        }
+
         /// <summary>The four characters as SO_Character_ assets (rewritten on every build: tune them here).</summary>
         private static CharacterDefinition[] CreateCharacters()
         {
@@ -574,6 +592,17 @@ namespace Hookfall.EditorTools
                     1, 2, UnlockKind.TotalKills, 4000f, "Defeat 4,000 enemies over all runs",
                     "+10% Max flight speed", "2 dashes per flight"),
             };
+            // Each one's right click (2026-11-13): the Warden keeps the Zip, the others have their own.
+            var signatures = new Dictionary<string, SignatureKind>
+            {
+                { "Skyrunner", SignatureKind.Retrace }, { "Bulwark", SignatureKind.Bastion }, { "Lumen", SignatureKind.LightLance },
+                { "EmberWitch", SignatureKind.CinderTrail }, { "FrostSeer", SignatureKind.WintersGaze }, { "StormHerald", SignatureKind.Thunderstep },
+            };
+            foreach (CharacterDefinition c in all)
+            {
+                c.signature = signatures.TryGetValue(c.id, out SignatureKind kind) ? kind : SignatureKind.Zip;
+                EditorUtility.SetDirty(c);
+            }
             AssetDatabase.SaveAssets();
             return all;
         }

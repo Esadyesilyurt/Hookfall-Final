@@ -26,6 +26,7 @@ namespace Hookfall.Combat.Items
         private GrappleHook hook;
 
         public override float Damage => base.Damage * (1f + damagePerLevel * (Level - 1));
+        public override bool NeedsZip => true;
 
         protected override void Awake()
         {

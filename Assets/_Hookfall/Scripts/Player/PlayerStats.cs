@@ -92,6 +92,16 @@ namespace Hookfall.Player
         public float ZipCooldown => Mathf.Max(minZipCooldown,
             baseZipCooldown * Mathf.Pow(1f - zipCooldownPercentPerPick / 100f, zipCooldownPicks) * itemZipCooldownMultiplier);
         public float ZipRange => baseZipRange + zipRangeBonus;
+        /// <summary>False for a character whose right click is its own ability instead of the Zip (CharacterLoadout).</summary>
+        public bool UsesZip { get; set; } = true;
+        /// <summary>What Ability cooldown cards have done to a right-click ability's wait: 1, then 0.9, 0.81 and so on.</summary>
+        public float AbilityCooldownFactor => Mathf.Pow(1f - zipCooldownPercentPerPick / 100f, zipCooldownPicks);
+        /// <summary>Whether a stat card means anything for this character: Zip range only where the right click is the Zip.</summary>
+        public bool Offers(StatType stat) => stat != StatType.ZipRange || UsesZip;
+
+        private float protectedUntil = -1f;
+        /// <summary>No damage at all for this long (the Bastion's dome, a Retrace's arrival).</summary>
+        public void Protect(float seconds) => protectedUntil = Mathf.Max(protectedUntil, Time.time + seconds);
         public int ZipCharges => 1 + itemZipCharges;
 
         /// <summary>Set by the Tether Coil item: a cooldown multiplier and extra Zip charges.</summary>
@@ -189,7 +199,7 @@ namespace Hookfall.Player
 
         public void TakeDamage(float amount)
         {
-            if (IsDead || Time.time - lastHitTime < invulnerabilityAfterHit) return;
+            if (IsDead || Time.time < protectedUntil || Time.time - lastHitTime < invulnerabilityAfterHit) return;
             lastHitTime = Time.time;
             if (ShieldCharges > 0)
             {
@@ -277,7 +287,7 @@ namespace Hookfall.Player
                 case StatType.Regen: return "Health regen";
                 case StatType.Lifesteal: return "Lifesteal";
                 case StatType.XPGain: return "XP gain";
-                case StatType.ZipCooldown: return "Zip cooldown";
+                case StatType.ZipCooldown: return "Ability cooldown";   // "Zip cooldown" until every character had its own (2026-11-13)
                 case StatType.ZipRange: return "Zip range";
                 default: return "Luck";
             }
@@ -301,6 +311,8 @@ namespace Hookfall.Player
                 case StatType.Lifesteal: return $"{lifesteal * 100f:0}% → {lifesteal * 100f + lifestealPercentPerPick:0}%";
                 case StatType.XPGain: return Percent(xpBonus, xpPercentPerPick);
                 case StatType.ZipCooldown:
+                    if (!UsesZip)
+                        return $"-{(1f - AbilityCooldownFactor) * 100f:0}% → -{(1f - AbilityCooldownFactor * (1f - zipCooldownPercentPerPick / 100f)) * 100f:0}%";
                     return $"{ZipCooldown:0.0} s → {Mathf.Max(minZipCooldown, ZipCooldown * (1f - zipCooldownPercentPerPick / 100f)):0.0} s";
                 case StatType.ZipRange: return $"{ZipRange:0} m → {ZipRange + zipRangePerPick:0} m";
                 default: return Percent(luckBonus, luckPercentPerPick);

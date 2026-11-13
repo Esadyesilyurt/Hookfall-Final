@@ -29,6 +29,7 @@ namespace Hookfall.Combat
 
         private readonly List<ItemBase> items = new List<ItemBase>();
         private Hookfall.Progression.ChoiceTokens tokens;   // cards the player banished are never offered
+        private PlayerStats owner;   // what the character can use (no Zip items without the Zip)
         private float airborneTime;
         private float groundedTime;
 
@@ -47,6 +48,7 @@ namespace Hookfall.Combat
             if (player == null) player = GetComponent<PlayerController>();
             if (itemsRoot == null) itemsRoot = transform;
             tokens = GetComponent<Hookfall.Progression.ChoiceTokens>();
+            owner = GetComponent<PlayerStats>();
             GetComponentsInChildren(true, items);
         }
 
@@ -101,7 +103,8 @@ namespace Hookfall.Combat
             {
                 pool.Clear();
                 foreach (ItemBase prefab in itemPrefabs)
-                    if ((int)prefab.Rarity == tier && Find(prefab) == null && (tokens == null || !tokens.IsBanished(prefab)))
+                    if ((int)prefab.Rarity == tier && Find(prefab) == null && (tokens == null || !tokens.IsBanished(prefab)) &&
+                        (!prefab.NeedsZip || owner == null || owner.UsesZip))
                         pool.Add(new ChestReward(prefab.Rarity, prefab, true, 1));
                 TakeRandom(pool, offer, newLimit);
             }
@@ -111,7 +114,7 @@ namespace Hookfall.Combat
             TakeRandom(pool, offer);
             pool.Clear();
             foreach (StatType stat in Enum.GetValues(typeof(StatType)))
-                if (tokens == null || !tokens.IsBanished(stat)) pool.Add(new ChestReward(rarity, null, false, 1, stat));
+                if ((tokens == null || !tokens.IsBanished(stat)) && (owner == null || owner.Offers(stat))) pool.Add(new ChestReward(rarity, null, false, 1, stat));
             TakeRandom(pool, offer);
             return offer;
         }

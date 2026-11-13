@@ -28,6 +28,8 @@ namespace Hookfall.Player
         public ItemBase[] startingItems = new ItemBase[0];
         public int airJumps = 1;
         public int airDashes = 1;
+        [Tooltip("What the right mouse button does (2026-11-13): the Warden's Zip, or the character's own ability.")]
+        public SignatureKind signature = SignatureKind.Zip;
 
         [Header("Unlock quest")]
         public UnlockKind unlock = UnlockKind.None;

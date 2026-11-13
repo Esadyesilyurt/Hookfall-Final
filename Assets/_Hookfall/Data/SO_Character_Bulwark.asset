@@ -27,6 +27,7 @@ MonoBehaviour:
   - {fileID: 7305213214607728127, guid: 78a37a348456cd645b83956c5f25cd22, type: 3}
   airJumps: 1
   airDashes: 1
+  signature: 2
   unlock: 2
   unlockTarget: 1500
   unlockText: Defeat 1,500 enemies over all runs

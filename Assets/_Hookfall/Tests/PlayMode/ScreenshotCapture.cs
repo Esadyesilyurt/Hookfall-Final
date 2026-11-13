@@ -365,6 +365,69 @@ namespace Hookfall.Tests
             }
         }
 
+        /// <summary>Each character's own right click a moment after it goes off, with a few bats about, from the play camera
+        /// (with the HUD) and from the side (2026-11-13).</summary>
+        [UnityTest]
+        public IEnumerator CaptureAbilities()
+        {
+            if (string.IsNullOrEmpty(Folder)) Assert.Ignore("Set HOOKFALL_SHOT_DIR to capture screenshots.");
+            Directory.CreateDirectory(Folder);
+            PlayerPrefs.SetInt("hf_total_kills", 100000);
+            PlayerPrefs.SetInt("hf_max_level", 100);
+            PlayerPrefs.SetFloat("hf_longest_time", 100000f);
+            var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+            Type abilityType = Type.GetType("Hookfall.Player.SignatureAbility, Assembly-CSharp");
+            Type statsType = Type.GetType("Hookfall.Player.PlayerStats, Assembly-CSharp");
+            Type directorType = Type.GetType("Hookfall.Enemies.EnemyDirector, Assembly-CSharp");
+            Type levelUpType = Type.GetType("Hookfall.Progression.LevelUpSystem, Assembly-CSharp");
+            float[] after = { 0.15f, 0.8f, 0.1f, 1.2f, 0.12f, 0.1f };
+            string[] ids = { "Skyrunner", "Bulwark", "Lumen", "EmberWitch", "FrostSeer", "StormHerald" };
+            for (int c = 0; c < ids.Length; c++)
+            {
+                PlayerPrefs.SetString("hf_character", ids[c]);
+                SceneManager.LoadScene("Arena");
+                yield return null;
+                SceneSmokeTests.NoBoss();
+                GameObject player = GameObject.Find("Player");
+                Component stats = player.GetComponent(statsType), levelUp = player.GetComponent(levelUpType);
+                statsType.GetMethod("SetAbyssKillHeight").Invoke(stats, new object[] { -100000f });
+                object director = UnityEngine.Object.FindAnyObjectByType(directorType);
+                var body = player.GetComponent<Rigidbody>();
+                // Fly a slow line through the sky for a few seconds (Retrace needs a past), bats about.
+                Vector3 start = new Vector3(30f, 58f, 20f);
+                for (int i = 0; i < 10; i++)
+                    directorType.GetMethod("SpawnFlyer", flags).Invoke(director, new[] { directorType.GetField("batPrefab", flags).GetValue(director),
+                        (object)(start + new Vector3(Mathf.Cos(i) * 9f, Mathf.Sin(i * 1.7f) * 3f, 14f + Mathf.Sin(i) * 9f)), 0f });
+                float t = 0f;
+                while (t < 3.4f)   // game time: Retrace goes back in game time, and level-ups stop it
+                {
+                    t += Time.deltaTime;
+                    Vector3 at = start + new Vector3(Mathf.Sin(t * 0.8f) * 6f, 0f, t * 4f);
+                    body.position = at;
+                    player.transform.position = at;
+                    body.linearVelocity = new Vector3(0f, 0f, 4f);
+                    statsType.GetProperty("CurrentHealth").SetValue(stats, statsType.GetProperty("MaxHealth").GetValue(stats));
+                    if (Time.timeScale == 0f) levelUpType.GetMethod("Pick").Invoke(levelUp, new object[] { 0 });
+                    yield return null;
+                }
+                object ability = abilityType.GetProperty("Current").GetValue(null);
+                abilityType.GetMethod("TryUse").Invoke(ability, null);
+                float end = Time.realtimeSinceStartup + after[c];
+                while (Time.realtimeSinceStartup < end || Time.timeScale == 0f)
+                {
+                    if (ids[c] == "EmberWitch") body.linearVelocity = new Vector3(14f, 2f, 10f);   // lay the fire along a path
+                    if (Time.timeScale == 0f) levelUpType.GetMethod("Pick").Invoke(levelUp, new object[] { 0 });
+                    yield return null;
+                }
+                yield return Grab("ability_" + ids[c]);
+                var side = new GameObject("Side Camera").AddComponent<Camera>();
+                side.CopyFrom(Camera.main);
+                LookAt(side, player.transform.position, new Vector3(16f, 7f, -16f));
+                Render(side, "ability_" + ids[c] + "_side");
+                UnityEngine.Object.Destroy(side.gameObject);
+            }
+        }
+
         /// <summary>Close-ups of the Warden's poses, to judge the procedural animation: standing, running, rising, falling,
         /// gliding, the dash, the double-jump tuck, the landing squash and a swing on the rope.</summary>
         [UnityTest]
