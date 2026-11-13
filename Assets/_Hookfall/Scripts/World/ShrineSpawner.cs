@@ -108,7 +108,8 @@ namespace Hookfall.World
             var candidates = new List<Island>();
             foreach (Island island in Island.All)
                 if ((island.Kind == IslandKind.Inner || island.Kind == IslandKind.Outer) && island.Width >= minIslandWidth) candidates.Add(island);
-            Array all = Enum.GetValues(typeof(StatType));
+            var all = new List<StatType>();
+            foreach (StatType stat in Enum.GetValues(typeof(StatType))) if (stats.Offers(stat)) all.Add(stat);
             for (int i = 0; i < perStage && candidates.Count > 0; i++)
             {
                 int pick = Random.Range(0, candidates.Count);
@@ -118,7 +119,7 @@ namespace Hookfall.World
                 GameObject shrine = Instantiate(shrinePrefab, island.Top + new Vector3(offset.x, 0f, offset.y),
                     Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), transform);
                 shrines.Add(shrine.transform);
-                shrineStats.Add((StatType)all.GetValue(Random.Range(0, all.Length)));
+                shrineStats.Add(all[Random.Range(0, all.Count)]);
             }
         }
     }

@@ -1619,6 +1619,90 @@ namespace Hookfall.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        /// <summary>Every character but the Warden has its own right click (2026-11-13): it is the one turned on, the Zip is
+        /// off, and each does what it says: Retrace goes back in time, Bastion takes the blows, the Lance strikes along the
+        /// aim, the Cinder Trail burns, Winter's Gaze freezes, Thunderstep moves the Warden.</summary>
+        [UnityTest]
+        public IEnumerator EachCharacterHasItsOwnRightClick()
+        {
+            // Every character open for the test; RecordGuard puts the player's own progress back.
+            PlayerPrefs.SetInt("hf_total_kills", 100000);
+            PlayerPrefs.SetInt("hf_max_level", 100);
+            PlayerPrefs.SetFloat("hf_longest_time", 100000f);
+            var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+            Type abilityType = Type.GetType("Hookfall.Player.SignatureAbility, Assembly-CSharp");
+            Type statsType = Type.GetType("Hookfall.Player.PlayerStats, Assembly-CSharp");
+            Type enemyType = Type.GetType("Hookfall.Enemies.EnemyBase, Assembly-CSharp");
+            Type directorType = Type.GetType("Hookfall.Enemies.EnemyDirector, Assembly-CSharp");
+            Type levelUpType = Type.GetType("Hookfall.Progression.LevelUpSystem, Assembly-CSharp");
+            string[,] expected =
+            {
+                { "Skyrunner", "Retrace" }, { "Bulwark", "Bastion" }, { "Lumen", "LightLance" },
+                { "EmberWitch", "CinderTrail" }, { "FrostSeer", "WintersGaze" }, { "StormHerald", "Thunderstep" },
+            };
+            for (int c = 0; c < expected.GetLength(0); c++)
+            {
+                string who = expected[c, 0];
+                PlayerPrefs.SetString("hf_character", who);
+                SceneManager.LoadScene("Arena");
+                yield return null;
+                GameObject player = GameObject.Find("Player");
+                Component levelUp = player.GetComponent(levelUpType), stats = player.GetComponent(statsType);
+                object director = UnityEngine.Object.FindAnyObjectByType(directorType);
+                Func<string, Vector3, Component> spawn = (field, at) => (Component)directorType.GetMethod("SpawnFlyer", flags)
+                    .Invoke(director, new[] { directorType.GetField(field, flags).GetValue(director), (object)at, 0f });
+                Func<Component, bool> hurt = e => (bool)enemyType.GetProperty("IsDead").GetValue(e) ||
+                    (float)enemyType.GetProperty("Health").GetValue(e) < (float)enemyType.GetProperty("MaxHealth").GetValue(e);
+
+                object ability = abilityType.GetProperty("Current").GetValue(null);
+                Assert.IsNotNull(ability, who + " should have a right-click ability of their own");
+                Assert.AreEqual(expected[c, 1], ability.GetType().Name, who + "'s right click");
+                Assert.IsFalse((bool)statsType.GetProperty("UsesZip").GetValue(stats), who + " should not Zip");
+
+                // Open sky well above the islands: some abilities work only in the air, and Retrace needs a past.
+                Vector3 sky = new Vector3(40f, 62f, 40f), there = sky + new Vector3(0f, 0f, 25f);
+                yield return Hold(player, levelUp, levelUpType, sky, 3.5f, () => false);
+                yield return Hold(player, levelUp, levelUpType, there, 0.3f, () => false);
+                Vector3 before = player.transform.position;
+                Component target = null;
+                Camera cam = Camera.main;
+                if (who == "Lumen") target = spawn("batPrefab", player.transform.position + Vector3.up * 0.8f + cam.transform.forward * 18f);
+                if (who == "FrostSeer") target = spawn("wyvernPrefab", there + new Vector3(8f, 0f, 0f));
+                float health = (float)statsType.GetProperty("CurrentHealth").GetValue(stats);
+
+                Assert.IsTrue((bool)abilityType.GetMethod("TryUse").Invoke(ability, null), who + "'s right click should go off");
+                Assert.Less((int)abilityType.GetProperty("Charges").GetValue(ability), (int)abilityType.GetProperty("MaxCharges").GetValue(ability),
+                    who + "'s right click should use a charge");
+                switch (who)
+                {
+                    case "Skyrunner":
+                        Assert.Less(Vector3.Distance(player.transform.position, sky), 3f, "Retrace should go back to where she was 3 s ago");
+                        break;
+                    case "Bulwark":
+                        statsType.GetMethod("TakeDamage").Invoke(stats, new object[] { 50f });
+                        Assert.AreEqual(health, (float)statsType.GetProperty("CurrentHealth").GetValue(stats), "Nothing should hurt him inside the Bastion");
+                        break;
+                    case "Lumen":
+                        Assert.IsTrue(hurt(target), "The Heartlight Lance should strike the bat along the aim");
+                        break;
+                    case "EmberWitch":
+                        yield return Hold(player, levelUp, levelUpType, there, 0.5f, () => false);   // fire is laid where she flies
+                        target = spawn("batPrefab", there + new Vector3(1f, 0f, 0f));
+                        yield return Hold(player, levelUp, levelUpType, there, 1f, () => hurt(target));
+                        Assert.IsTrue(hurt(target), "The Cinder Trail should burn a bat in it");
+                        break;
+                    case "FrostSeer":
+                        Assert.IsTrue((bool)enemyType.GetProperty("Frozen").GetValue(target), "Winter's Gaze should freeze the wyvern");
+                        break;
+                    case "StormHerald":
+                        Assert.Greater(Vector3.Distance(player.transform.position, before), 8f, "Thunderstep should carry him along the aim");
+                        break;
+                }
+                yield return null;
+            }
+            LogAssert.NoUnexpectedReceived();
+        }
+
         /// <summary>Keeps the Warden alive and in one place in the sky for a while, or until done says so.</summary>
         private static IEnumerator Hold(GameObject player, Component levelUp, Type levelUpType, Vector3 at, float seconds, Func<bool> done)
         {

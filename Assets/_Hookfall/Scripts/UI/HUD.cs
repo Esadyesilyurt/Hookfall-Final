@@ -145,6 +145,7 @@ namespace Hookfall.UI
         private void Start()
         {
             chests = FindAnyObjectByType<ChestSpawner>();
+            if (SignatureAbility.Current != null) zipIcon.sprite = UISkin.Icon(SignatureInfo.Icon(SignatureAbility.Current.Kind));
             Sprite face = UISkin.Icon(CharacterRoster.ActiveId);
             portrait.sprite = face;
             portrait.enabled = face != null;
@@ -466,6 +467,20 @@ namespace Hookfall.UI
             crosshair.color = inRange ? UITheme.Player : new Color(1f, 1f, 1f, 0.6f);
             crosshair.rectTransform.localScale = Vector3.one * Mathf.MoveTowards(crosshair.rectTransform.localScale.x, inRange ? 1.15f : 0.9f, dt * 3f);
             if (hook == null) return;
+            SignatureAbility ability = SignatureAbility.Current;
+            if (ability != null)
+            {
+                // The character's own right click (2026-11-13): its charge on the ring, in its colour.
+                Color tint = SignatureInfo.Color(ability.Kind);
+                zipRing.fillAmount = ability.Charges > 0 ? 1f : ability.Recharge01;
+                zipRing.color = ability.Charges > 0 ? UITheme.WithAlpha(tint, ability.Usable ? 0.75f : 0.3f) : new Color(1f, 1f, 1f, 0.3f);
+                for (int i = 0; i < zipPips.Length; i++)
+                {
+                    zipPips[i].gameObject.SetActive(ability.MaxCharges > 1 && i < ability.MaxCharges);
+                    zipPips[i].color = i < ability.Charges ? tint : new Color(1f, 1f, 1f, 0.25f);
+                }
+                return;
+            }
             zipRing.fillAmount = hook.ZipCharges > 0 ? 1f : hook.ZipRecharge01;
             zipRing.color = hook.ZipCharges > 0 ? new Color(0.3f, 0.95f, 1f, zipTarget ? 0.9f : 0.4f) : new Color(1f, 1f, 1f, 0.3f);
             for (int i = 0; i < zipPips.Length; i++)
@@ -492,6 +507,13 @@ namespace Hookfall.UI
             {
                 Charges(jumpIcon, jumpPips, controller.AirJumpsLeft, controller.AirJumps);
                 Charges(dashIcon, dashPips, controller.DashesLeft, controller.AirDashes);
+            }
+            SignatureAbility ability = SignatureAbility.Current;
+            if (ability != null)
+            {
+                zipIcon.color = ability.Running ? SignatureInfo.Color(ability.Kind) : ability.Usable ? Color.white : new Color(1f, 1f, 1f, 0.45f);
+                zipCooldown.fillAmount = ability.Charges > 0 ? 0f : 1f - ability.Recharge01;
+                return;
             }
             if (hook == null) return;
             bool ready = hook.ZipCharges > 0;

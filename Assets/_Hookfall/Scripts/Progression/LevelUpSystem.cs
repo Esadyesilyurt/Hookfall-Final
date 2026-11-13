@@ -83,7 +83,7 @@ namespace Hookfall.Progression
         {
             pool.Clear();
             foreach (StatType stat in Enum.GetValues(typeof(StatType)))
-                if (tokens == null || !tokens.IsBanished(stat)) pool.Add(new LevelUpOption(stat));
+                if ((tokens == null || !tokens.IsBanished(stat)) && stats.Offers(stat)) pool.Add(new LevelUpOption(stat));
             int statCount = pool.Count;
             if (combat != null)
                 foreach (ItemBase item in combat.Items)

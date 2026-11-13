@@ -28,6 +28,7 @@ MonoBehaviour:
   - {fileID: 4823055812439767666, guid: 0c8432d081c93f74ebcb888f4b95056e, type: 3}
   airJumps: 2
   airDashes: 1
+  signature: 3
   unlock: 3
   unlockTarget: 15
   unlockText: Reach level 15 in one run

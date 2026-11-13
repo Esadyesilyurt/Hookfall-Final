@@ -29,6 +29,10 @@ namespace Hookfall.Player
                 if (models[i] != null) models[i].SetActive(i == index);
 
             if (TryGetComponent(out PlayerController controller)) controller.SetAirMoves(Current.airJumps, Current.airDashes);
+
+            // The right mouse button (2026-11-13): the Zip for the Warden, the character's own ability for everyone else.
+            foreach (SignatureAbility ability in GetComponents<SignatureAbility>()) ability.enabled = ability.Kind == Current.signature;
+            if (TryGetComponent(out PlayerStats stats)) stats.UsesZip = Current.signature == SignatureKind.Zip;
         }
 
         // In Start: PlayerStats and CombatSystem have set themselves up in Awake.

@@ -246,6 +246,14 @@ Bridge passives (Rare, two schools each): Steamforged Gauntlet (Flame, Frost), T
 | Mini bosses | 2 altars per stage on outer islands at least 5.5 m wide, 170 m or more from the tower where such islands exist, else the farthest, 120 gold for the first mini boss of the run and 60 more for each after it (free until 2026-11-13), one mini boss at a time, not during the boss fight. A mini boss is a wyvern with 28x health, 1.5x damage, 2.4x size and 90x reward (180 gold, 270 XP before stage scaling; 50x until 2026-11-13); killing it also gives full health, one reroll, one banish and one Epic pick | Altars, EnemyDirector |
 | Bosses, harder again | With the altar the boss is called when the Warden is ready: Colossus 12500 health, shards every 2.6 s for 20, slam 44; Wyrm 10000 health, spit every 3 s, dive every 7.5 s for 40 | EnemyPrefabs, Boss, TempestWyrm |
 | Relics | Nine stat charms named after the old gods. Legendary (5 picks a level): Staff of Ra, Boots of Hermes, Wings of Icarus, Hammer of Thor, Girdle of Atlas, Eye of Odin. Epic (3-4 picks): Scales of Anubis, Pearl of Poseidon, Helm of the Valkyrie | ItemPrefabs, Tools/UI/icons_items.js |
+| Right click | The Warden keeps the Zip; every other character has its own (SignatureAbility). Charges come back one at a time; Ability cooldown cards (Zip cooldown until 2026-11-13) shorten every right click's wait by 10% each; the Zip range card and the Tether Coil are offered only to the Zip's user | SignatureAbility, PlayerStats, CombatSystem, LevelUpSystem, ShrineSpawner |
+| Retrace (Skyrunner) | Back to where she was 3 s ago (game time) with that moment's speed and health if it was higher; 0.6 s without damage on arrival; 14 s | Retrace |
+| Bastion (Bulwark) | A golden dome of 5.5 m for 3 s: no damage at all, and every 0.4 s each foe inside takes 12 and is knocked back; works on the ground; 15 s | Bastion |
+| Heartlight Lance (Lumen) | Only in the air: a 70 m lance along the aim, stopped by islands, 90 damage to every foe within 2.2 m of it; 6 s | LightLance |
+| Cinder Trail (Ember Witch) | For 5 s her flight lays fire every 0.12 s; each patch burns 2.5 s; foes within 3 m take 14 every 0.4 s and keep burning 3 s; fire is laid only in the air; 12 s | CinderTrail |
+| Winter's Gaze (Frost Seer) | Every foe within 24 m freezes for 3 s, takes 20 and stays chilled 2 s more (bosses do not freeze); works on the ground; 15 s | WintersGaze |
+| Thunderstep (Storm Herald) | Up to 40 m along the aim, short of islands, flying on at least 22 m/s; foes within 3.5 m of the bolt or 7 m of its end take 45 and are shocked 3 s; 2 charges, 6 s each | Thunderstep |
+| Ability damage | Scales like the items': Damage cards, the +2% per level-up and set bonuses | SignatureAbility |
 | No upgrade shop | Heartstone shards and permanent upgrades were built on 2026-11-11 and removed on 2026-11-12: nothing carries power from one run to the next | Esad's decision |
 
 ## Where the build differs from the GDD
