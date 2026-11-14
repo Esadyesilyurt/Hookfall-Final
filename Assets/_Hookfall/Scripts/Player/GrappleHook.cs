@@ -52,6 +52,9 @@ namespace Hookfall.Player
         [SerializeField] private float ropeClimbSpeed = 12f;
         [Tooltip("Pull towards the anchor while W is held (m/s²).")]
         [SerializeField] private float ropeClimbPull = 14f;
+        [Tooltip("At the top of the rope, an island whose top is at most this far above the Warden is climbed onto (2026-11-14: " +
+                 "small islands hooked from below left the Warden hanging out of the ledge climb's reach).")]
+        [SerializeField] private float climbOverReach = 14f;
 
         [Header("References")]
         [Tooltip("Usually the main camera: the hook fires through the screen centre.")]
@@ -156,6 +159,15 @@ namespace Hookfall.Player
                 Release();   // without a mouse (tests, gamepad) the power swing runs until zipMaxTime
         }
 
+        /// <summary>Up the rope as far as it goes, right under the island it caught: over the rim and onto its top.</summary>
+        private void ClimbOverAtTop()
+        {
+            if (joint.maxDistance > zipMinRope + 0.05f || Vector3.Distance(controller.Body.position, anchorPoint) > zipMinRope + 1.5f) return;
+            Island island = anchorBody != null ? anchorBody.GetComponentInParent<Island>() : null;
+            if (island == null || controller.Body.position.y < island.Top.y - climbOverReach) return;
+            if (controller.ClimbOnto(island)) Release();
+        }
+
         private void FollowAnchor()
         {
             if (anchorBody == null || (!travelling && joint == null)) return;
@@ -184,6 +196,7 @@ namespace Hookfall.Player
             {
                 joint.maxDistance = Mathf.Clamp(joint.maxDistance - climb * ropeClimbSpeed * dt, zipMinRope, Mathf.Max(MaxRange, ZipRange));
                 if (climb > 0f) body.AddForce(ropeDir * ropeClimbPull, ForceMode.Acceleration);
+                if (climb > 0f && !IsZipping) ClimbOverAtTop();
             }
 
             if (!IsZipping) return;
