@@ -244,6 +244,14 @@ namespace Hookfall.Player
             ledgeIsland = null;
         }
 
+        /// <summary>Climbs over an island's rim onto its top now (the end of a rope climb); false if not in the air or already climbing.</summary>
+        public bool ClimbOnto(Island island)
+        {
+            if (island == null || !IsAirborne || climbT >= 0f) return false;
+            StartClimb(island);
+            return true;
+        }
+
         /// <summary>
         /// Plans the climb: out past the rim (so an overhang cannot block it) at a little above the top, then in onto
         /// the island's surface just inside the rim. The collider is off for the move, so nothing snags it.
