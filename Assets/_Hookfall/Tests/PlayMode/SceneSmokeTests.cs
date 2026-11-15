@@ -1665,6 +1665,77 @@ namespace Hookfall.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        /// <summary>2026-11-16: an island held by the hook cracks after 5 s, breaks after 2 s more and throws the hook off; the
+        /// hook cannot catch it until it has mended, then it can again.</summary>
+        [UnityTest]
+        public IEnumerator HeldIslandCracksBreaksAndMends()
+        {
+            SceneManager.LoadScene("Arena");
+            yield return null;
+            yield return null;
+            GameObject player = GameObject.Find("Player");
+            KeepAlive(player);
+            var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+            Type hookType = Type.GetType("Hookfall.Player.GrappleHook, Assembly-CSharp");
+            Type islandType = Type.GetType("Hookfall.World.Island, Assembly-CSharp");
+            Component hook = player.GetComponent(hookType);
+            Type levelUpType = Type.GetType("Hookfall.Progression.LevelUpSystem, Assembly-CSharp");
+            Component levelUp = player.GetComponent(levelUpType);
+            // Kills can bring a level-up, which stops time: pick a card so the clock runs on.
+            Action alive = () =>
+            {
+                KeepAlive(player);
+                if (Time.timeScale == 0f && ((IList)levelUpType.GetProperty("Offer").GetValue(levelUp)).Count > 0)
+                    levelUpType.GetMethod("Pick").Invoke(levelUp, new object[] { 0 });
+            };
+
+            // An island with open sky below it, hooked from there.
+            Component island = null;
+            Vector3 under = Vector3.zero, below = Vector3.zero;
+            foreach (Component candidate in (IList)islandType.GetField("All").GetValue(null))
+            {
+                if (candidate.GetType().GetProperty("Kind").GetValue(candidate).ToString() != "Inner") continue;
+                Vector3 top = (Vector3)islandType.GetProperty("Top").GetValue(candidate);
+                if (!Physics.Raycast(top + Vector3.down * 40f, Vector3.up, out RaycastHit hit, 45f, ~0, QueryTriggerInteraction.Ignore) ||
+                    hit.collider.GetComponentInParent(islandType) != candidate) continue;
+                Vector3 spot = hit.point + Vector3.down * 12f;
+                if (Physics.CheckSphere(spot, 2f, ~0, QueryTriggerInteraction.Ignore)) continue;
+                island = candidate;
+                under = hit.point;
+                below = spot;
+                break;
+            }
+            Assert.IsNotNull(island, "No island with open sky below it");
+            Teleport(player, below);
+            yield return new WaitForFixedUpdate();
+            var aim = new GameObject("Test Aim").transform;
+            aim.position = below;
+            aim.LookAt(under);
+            hookType.GetField("aimSource", flags).SetValue(hook, aim);
+            hookType.GetMethod("TryThrow", flags).Invoke(hook, new object[] { false });
+            Func<bool> attached = () => (bool)hookType.GetProperty("IsAttached").GetValue(hook);
+            Func<bool> broken = () => (bool)islandType.GetProperty("Broken").GetValue(island);
+            float end = Time.realtimeSinceStartup + 3f;
+            while (Time.realtimeSinceStartup < end && !attached()) { alive(); yield return null; }
+            Assert.IsTrue(attached(), "The hook should catch the island");
+
+            float held = 0f;
+            end = Time.realtimeSinceStartup + 20f;
+            while (held < 9f && attached() && Time.realtimeSinceStartup < end) { alive(); held += Time.deltaTime; yield return null; }
+            Assert.IsFalse(attached(), "The island should throw the hook off");
+            Assert.GreaterOrEqual(held, 6.5f, "It should hold for its 5 s, then crack for 2 s first");
+            Assert.IsTrue(broken(), "The island should be broken");
+            Collider collider = ((Component)island).GetComponentInChildren<Collider>();
+            Assert.IsFalse((bool)hookType.GetMethod("IsHookable").Invoke(null, new object[] { collider }), "A broken island cannot be hooked");
+
+            end = Time.realtimeSinceStartup + 12f;
+            while (Time.realtimeSinceStartup < end && broken()) { alive(); yield return null; }
+            Assert.IsFalse(broken(), "The island should mend");
+            Assert.IsTrue((bool)hookType.GetMethod("IsHookable").Invoke(null, new object[] { collider }), "A mended island can be hooked again");
+            UnityEngine.Object.Destroy(aim.gameObject);
+            LogAssert.NoUnexpectedReceived();
+        }
+
         /// <summary>2026-11-14: hooked under a small island and climbed up the rope as far as it goes, the Warden gets over the
         /// rim onto its top (the rope's shortest length left him hanging below the ledge climb's reach).</summary>
         [UnityTest]

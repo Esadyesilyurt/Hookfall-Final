@@ -382,10 +382,25 @@ namespace Hookfall.Tests
             object tutorial = UnityEngine.Object.FindAnyObjectByType(tutorialType);
             Component levelUp = GameObject.Find("Player").GetComponent(levelUpType);
             Func<string> step = () => tutorialType.GetField("step", flags).GetValue(tutorial).ToString();
-            for (int i = 0; i < 11 && step() != "Done"; i++)
+            for (int i = 0; i < 12 && step() != "Done"; i++)
             {
                 yield return new WaitForSecondsRealtime(0.9f);
                 yield return Grab($"tutorial_{i:00}_{step()}");
+                if (step() == "Crack")
+                {
+                    // The island the tutorial points at, cracking and then broken, seen from the side.
+                    var island = (Component)tutorialType.GetField("target", flags).GetValue(tutorial);
+                    var side = new GameObject("Crack Camera").AddComponent<Camera>();
+                    side.CopyFrom(Camera.main);
+                    LookAt(side, island.transform.position, new Vector3(18f, 9f, -18f));
+                    island.GetType().GetMethod("Hold").Invoke(island, new object[] { 6.6f });
+                    yield return new WaitForSecondsRealtime(0.4f);
+                    Render(side, "island_cracking");
+                    island.GetType().GetMethod("Hold").Invoke(island, new object[] { 1f });
+                    yield return new WaitForSecondsRealtime(0.4f);
+                    Render(side, "island_broken");
+                    UnityEngine.Object.Destroy(side.gameObject);
+                }
                 tutorialType.GetMethod("Next", flags).Invoke(tutorial, null);
                 for (int k = 0; k < 10; k++)
                 {
