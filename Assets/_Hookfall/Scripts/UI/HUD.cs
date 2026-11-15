@@ -53,6 +53,8 @@ namespace Hookfall.UI
 
         /// <summary>Set with InteractPrompt when the line is a status, not something a key does (the tower cache opening).</summary>
         public static bool InteractWithoutKey;
+        /// <summary>The place the tutorial points at, or null.</summary>
+        public static Vector3? TutorialMarker;
         /// <summary>A shrine being prayed at, 0..1; set every frame it applies, -1 otherwise.</summary>
         public static float ShrineProgress = -1f;
 
@@ -641,6 +643,8 @@ namespace Hookfall.UI
                 if (Altars.Instance.MiniBoss != null)
                     markers.Show(Altars.Instance.MiniBoss.transform.position, UISkin.Icon("Boss"), new Color(1f, 0.55f, 0.2f), 20f, Loc.T("Mini boss"));
             }
+            if (TutorialMarker.HasValue)
+                markers.Show(TutorialMarker.Value, UISkin.Icon("Arrow"), UITheme.Gold, 0f, null);
             if (TowerCacheMarker.HasValue)
                 markers.Show(TowerCacheMarker.Value, UISkin.Icon("Tower"), UITheme.ForRarity(Rarity.Legendary), 10f, Loc.T("Tower cache ready"));
             if (objective.HasValue)

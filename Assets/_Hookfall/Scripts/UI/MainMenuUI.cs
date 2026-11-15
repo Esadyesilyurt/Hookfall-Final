@@ -105,12 +105,13 @@ namespace Hookfall.UI
             // The menu: one strip along the bottom, Play in the middle of it.
             RectTransform menu = UIFactory.Rect(m, "Menu", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 52f), new Vector2(1800f, 96f), new Vector2(0.5f, 0f));
             UIFactory.Row(menu, 16f, 0, TextAnchor.MiddleCenter).childForceExpandHeight = false;
-            UIFactory.Button(menu, "Codex", () => Show(codex), 250f, 66f, null, UISkin.Icon("Codex"));
-            UIFactory.Button(menu, "Leaderboard", () => Show(leaderboard), 280f, 66f, null, UISkin.Icon("Leaderboard"));
-            UIFactory.Button(menu, "Play", OnPlay, 400f, 92f, UITheme.ButtonPrimary, UISkin.Icon("Play"));
-            UIFactory.Button(menu, "Settings", () => Show(settings), 250f, 66f, null, UISkin.Icon("Settings"));
-            UIFactory.Button(menu, "Credits", () => Show(creditsPanel), 250f, 66f, null, UISkin.Icon("Credits"));
-            UIFactory.Button(menu, "Quit", Quit, 190f, 66f, UITheme.ButtonDanger, UISkin.Icon("Quit"));
+            UIFactory.Button(menu, "Tutorial", StartTutorial, 230f, 66f, null, UISkin.Icon("Quest"));
+            UIFactory.Button(menu, "Codex", () => Show(codex), 220f, 66f, null, UISkin.Icon("Codex"));
+            UIFactory.Button(menu, "Leaderboard", () => Show(leaderboard), 260f, 66f, null, UISkin.Icon("Leaderboard"));
+            UIFactory.Button(menu, "Play", OnPlay, 380f, 92f, UITheme.ButtonPrimary, UISkin.Icon("Play"));
+            UIFactory.Button(menu, "Settings", () => Show(settings), 220f, 66f, null, UISkin.Icon("Settings"));
+            UIFactory.Button(menu, "Credits", () => Show(creditsPanel), 220f, 66f, null, UISkin.Icon("Credits"));
+            UIFactory.Button(menu, "Quit", Quit, 170f, 66f, UITheme.ButtonDanger, UISkin.Icon("Quit"));
             UIPop.Add(menu, 0.2f, 0.9f, new Vector2(0f, -50f));
 
             TextMeshProUGUI foot = UIFactory.Text(UIFactory.Rect(m, "Foot", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 12f), new Vector2(900f, 26f), new Vector2(0.5f, 0f)),
@@ -345,6 +346,13 @@ namespace Hookfall.UI
             CharacterRoster.SelectedId = character.id;
             if (introShown) StartRun();
             else Show(intro);
+        }
+
+        /// <summary>The guided run with the character chosen last (Hookfall.Tutorial.TutorialDirector).</summary>
+        private static void StartTutorial()
+        {
+            Hookfall.Tutorial.TutorialDirector.Requested = true;
+            StartRun();
         }
 
         private static void StartRun()
