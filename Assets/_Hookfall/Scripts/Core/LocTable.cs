@@ -624,6 +624,7 @@ namespace Hookfall.Core
             { "Tutorial", "Eğitim" },
             { "Hold to hook an island", "Basılı tut: adaya kanca at" },
             { "Let go: you fly", "Bırak: uçarsın" },
+            { "Hang on too long and the island cracks", "Fazla asılı kalırsan ada çatlar" },
             { "Weapons fire only in the air", "Silahlar yalnızca havada ateş eder" },
             { "Double jump · dash", "Çift zıplama · atılma" },
             { "On islands you are safe, but unarmed", "Adada güvendesin ama silahsızsın" },

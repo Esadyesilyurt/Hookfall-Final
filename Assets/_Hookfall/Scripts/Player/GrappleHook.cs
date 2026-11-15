@@ -87,9 +87,12 @@ namespace Hookfall.Player
         private float zipRecharge;
         private bool buttonsDetached;   // set by a pause or menu: see Update
         private bool onBoss;            // the hook is in a boss, which shakes it off after bossHoldTime
+        private Island anchorIsland;    // the island the hook holds: it cracks and breaks if held too long (2026-11-16)
         private float bossHold;
 
         public bool IsAttached => joint != null;
+        /// <summary>The island the rope holds now, or null.</summary>
+        public Island HeldIsland => joint != null ? anchorIsland : null;
         public bool IsZipping { get; private set; }
         public bool IsOut => travelling || IsAttached || IsZipping;
         public bool HasTargetInRange { get; private set; }
@@ -131,6 +134,11 @@ namespace Hookfall.Player
                 // A boss does not carry the Warden for long: it shakes the hook off, or dies and takes the anchor with it.
                 bossHold += Time.deltaTime;
                 if (bossHold >= bossHoldTime || anchorBody == null) Release();
+            }
+            if (anchorIsland != null && joint != null)
+            {
+                anchorIsland.Hold(Time.deltaTime);
+                if (anchorIsland.Broken) Release();   // it broke under the hook
             }
 
             // The hook head flies on even with no mouse (a gamepad, or a test driving the hook).
@@ -253,9 +261,13 @@ namespace Hookfall.Player
         }
 
         /// <summary>The hook catches islands (with their tower and props) and the floating hook anchors.</summary>
-        public static bool IsHookable(Collider collider) =>
-            collider.GetComponentInParent<Island>() != null || collider.GetComponentInParent<HookAnchor>() != null ||
-            collider.GetComponentInParent<Hookfall.Enemies.Boss>() != null;   // bosses too, for a short while (2026-11-12)
+        public static bool IsHookable(Collider collider)
+        {
+            Island island = collider.GetComponentInParent<Island>();
+            if (island != null) return !island.Broken;   // a broken island is not caught until it has mended (2026-11-16)
+            return collider.GetComponentInParent<HookAnchor>() != null ||
+                   collider.GetComponentInParent<Hookfall.Enemies.Boss>() != null;   // bosses too, for a short while (2026-11-12)
+        }
 
         private bool TryFindTarget(float range, out Vector3 point, out Transform target)
         {
@@ -309,6 +321,7 @@ namespace Hookfall.Player
             travelling = false;
             Wobble(attachTwangTime);
             onBoss = anchorBody != null && anchorBody.GetComponentInParent<Hookfall.Enemies.Boss>() != null;
+            anchorIsland = anchorBody != null ? anchorBody.GetComponentInParent<Island>() : null;
             bossHold = 0f;
 
             float distance = Vector3.Distance(transform.position, anchorPoint);

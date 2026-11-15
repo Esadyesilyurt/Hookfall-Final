@@ -31,23 +31,23 @@ namespace Hookfall.Tutorial
         [SerializeField] private float bossTalkTime = 25f;
         [SerializeField] private float lastWordTime = 4f;
 
-        private enum Step { Hook, Fly, Weapons, AirMoves, Land, LevelUp, Chest, RightClick, Boss, Fight, End, Done }
+        private enum Step { Hook, Crack, Fly, Weapons, AirMoves, Land, LevelUp, Chest, RightClick, Boss, Fight, End, Done }
 
         // Per step: the keys shown, the line (English source text), the HUD element that glows.
         private static readonly string[][] Keys =
         {
-            new[] { "LMB" }, new string[0], new string[0], new[] { "Space", "Shift" }, new string[0], new[] { "1", "2", "3" },
+            new[] { "LMB" }, new[] { "LMB" }, new string[0], new string[0], new[] { "Space", "Shift" }, new string[0], new[] { "1", "2", "3" },
             new[] { "E" }, new[] { "RMB" }, new[] { "E" }, new string[0], new string[0],
         };
         private static readonly string[] Lines =
         {
-            "Hold to hook an island", "Let go: you fly", "Weapons fire only in the air", "Double jump · dash",
+            "Hold to hook an island", "Hang on too long and the island cracks", "Let go: you fly", "Weapons fire only in the air", "Double jump · dash",
             "On islands you are safe, but unarmed", "Pick an upgrade", "Gold opens chests", "{0}: your own power",
             "Gold earned: call the boss at the tower", "Hit and run: stay in the air", "Climb as high as you can",
         };
         private static readonly string[] Glows =
         {
-            null, null, "Attack Pill", "Abilities", "Attack Pill", null, null, "Zip", "Boss Meter", null, null,
+            null, null, null, "Attack Pill", "Abilities", "Attack Pill", null, null, "Zip", "Boss Meter", null, null,
         };
 
         /// <summary>Set by the main menu's Tutorial button; the next Arena load runs the tutorial.</summary>
@@ -217,7 +217,18 @@ namespace Hookfall.Tutorial
             {
                 case Step.Hook:
                     if (target != null) HUD.TutorialMarker = target.Top;
-                    if (hook.IsAttached) Next();
+                    if (hook.IsAttached)
+                    {
+                        target = hook.HeldIsland != null ? hook.HeldIsland : target;
+                        Island keep = target;
+                        Next();
+                        target = keep;   // the Crack step watches the island that was caught
+                    }
+                    break;
+                case Step.Crack:
+                    // The island being held cracks and breaks; the hook lets go on its own (Island).
+                    if (target != null) HUD.TutorialMarker = target.Top;
+                    if (target != null && target.Broken) Next();
                     break;
                 case Step.Fly:
                     timer = player.IsAirborne && !hook.IsOut ? timer + dt : 0f;
