@@ -38,7 +38,7 @@ namespace Hookfall.UI
 
         private void Awake()
         {
-            if (PlayerPrefs.GetInt(DoneKey, 0) != 0) { enabled = false; return; }
+            if (PlayerPrefs.GetInt(DoneKey, 0) != 0 || Hookfall.Tutorial.TutorialDirector.Requested || Hookfall.Tutorial.TutorialDirector.Active) { enabled = false; return; }
             Canvas canvas = UIFactory.Canvas(transform, "Hint Canvas", 2);
             RectTransform plaque = UIFactory.Centre(canvas.transform, "Hint", new Vector2(0f, 190f), new Vector2(900f, 58f));
             UIFactory.Image(plaque, Color.white, UISkin.Plaque);

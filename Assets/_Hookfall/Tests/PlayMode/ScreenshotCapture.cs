@@ -365,6 +365,40 @@ namespace Hookfall.Tests
             }
         }
 
+        /// <summary>The tutorial (2026-11-15): every step's line, glow and marker, skipped through one by one.</summary>
+        [UnityTest]
+        public IEnumerator CaptureTutorial()
+        {
+            if (string.IsNullOrEmpty(Folder)) Assert.Ignore("Set HOOKFALL_SHOT_DIR to capture screenshots.");
+            Directory.CreateDirectory(Folder);
+            var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+            Type tutorialType = Type.GetType("Hookfall.Tutorial.TutorialDirector, Assembly-CSharp");
+            Type levelUpType = Type.GetType("Hookfall.Progression.LevelUpSystem, Assembly-CSharp");
+            Type chestUiType = Type.GetType("Hookfall.UI.ChestResultUI, Assembly-CSharp");
+            tutorialType.GetProperty("Requested").SetValue(null, true);
+            SceneManager.LoadScene("Arena");
+            yield return null;
+            SceneSmokeTests.NoBoss();
+            object tutorial = UnityEngine.Object.FindAnyObjectByType(tutorialType);
+            Component levelUp = GameObject.Find("Player").GetComponent(levelUpType);
+            Func<string> step = () => tutorialType.GetField("step", flags).GetValue(tutorial).ToString();
+            for (int i = 0; i < 11 && step() != "Done"; i++)
+            {
+                yield return new WaitForSecondsRealtime(0.9f);
+                yield return Grab($"tutorial_{i:00}_{step()}");
+                tutorialType.GetMethod("Next", flags).Invoke(tutorial, null);
+                for (int k = 0; k < 10; k++)
+                {
+                    if (step() != "LevelUp" && Time.timeScale == 0f && ((IList)levelUpType.GetProperty("Offer").GetValue(levelUp)).Count > 0)
+                        levelUpType.GetMethod("Pick").Invoke(levelUp, new object[] { 0 });
+                    var chestUi = UnityEngine.Object.FindAnyObjectByType(chestUiType);
+                    if (step() != "Chest" && Time.timeScale == 0f && chestUi != null) chestUiType.GetMethod("Pick", flags).Invoke(chestUi, new object[] { 0 });
+                    yield return null;
+                }
+            }
+            Time.timeScale = 1f;
+        }
+
         /// <summary>Each character's own right click a moment after it goes off, with a few bats about, from the play camera
         /// (with the HUD) and from the side (2026-11-13).</summary>
         [UnityTest]

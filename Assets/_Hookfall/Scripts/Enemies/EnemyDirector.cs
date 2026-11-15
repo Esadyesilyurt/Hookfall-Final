@@ -203,7 +203,7 @@ namespace Hookfall.Enemies
 
         private void Update()
         {
-            if (player == null || batPrefab == null || Time.timeScale <= 0f) return;
+            if (player == null || batPrefab == null || Time.timeScale <= 0f || Paused) return;
 
             smoothedFps = Mathf.Lerp(smoothedFps, 1f / Mathf.Max(0.0001f, Time.unscaledDeltaTime), 0.05f);
             LowPerformance = smoothedFps < minFps;
@@ -384,6 +384,9 @@ namespace Hookfall.Enemies
         }
 
         /// <summary>The boss calls its escort: a wyvern or a bat at a point near it (elites may enter the boss zone).</summary>
+        /// <summary>No spawns of its own while set (the tutorial holds the horde back until the weapons are shown).</summary>
+        public bool Paused { get; set; }
+
         public EnemyBase SpawnEscort(bool wyvern, Vector3 position, bool elite)
         {
             EnemyBase prefab = wyvern && wyvernPrefab != null ? wyvernPrefab : batPrefab;

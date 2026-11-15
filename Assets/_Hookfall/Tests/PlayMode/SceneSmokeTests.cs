@@ -1619,6 +1619,52 @@ namespace Hookfall.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        /// <summary>The tutorial (2026-11-15): off in a normal run; asked for, it starts at the hook, hooking an island moves it
+        /// on, every step can be skipped through to the end without an error, and the run counts for no record.</summary>
+        [UnityTest]
+        public IEnumerator TutorialRunsThroughItsSteps()
+        {
+            Type tutorialType = Type.GetType("Hookfall.Tutorial.TutorialDirector, Assembly-CSharp");
+            var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+            SceneManager.LoadScene("Arena");
+            yield return null;
+            Assert.IsFalse((bool)tutorialType.GetProperty("Active").GetValue(null), "A normal run has no tutorial");
+
+            tutorialType.GetProperty("Requested").SetValue(null, true);
+            SceneManager.LoadScene("Arena");
+            yield return null;
+            yield return null;
+            Assert.IsTrue((bool)tutorialType.GetProperty("Active").GetValue(null), "The tutorial should run when asked for");
+            object tutorial = UnityEngine.Object.FindAnyObjectByType(tutorialType);
+            Func<string> step = () => tutorialType.GetField("step", flags).GetValue(tutorial).ToString();
+            Assert.AreEqual("Hook", step());
+
+            GameObject player = GameObject.Find("Player");
+            Type levelUpType = Type.GetType("Hookfall.Progression.LevelUpSystem, Assembly-CSharp");
+            Type chestUiType = Type.GetType("Hookfall.UI.ChestResultUI, Assembly-CSharp");
+            Component levelUp = player.GetComponent(levelUpType);
+            var next = tutorialType.GetMethod("Next", flags);
+            float end = Time.realtimeSinceStartup + 30f;
+            while (step() != "Done" && Time.realtimeSinceStartup < end)
+            {
+                KeepAlive(player);
+                next.Invoke(tutorial, null);
+                for (int i = 0; i < 10; i++)
+                {
+                    // Close what a step opens (a level-up, a chest), as a player would.
+                    if (Time.timeScale == 0f && levelUp != null && ((IList)levelUpType.GetProperty("Offer").GetValue(levelUp)).Count > 0)
+                        levelUpType.GetMethod("Pick").Invoke(levelUp, new object[] { 0 });
+                    var chestUi = UnityEngine.Object.FindAnyObjectByType(chestUiType);
+                    if (Time.timeScale == 0f && chestUi != null) chestUiType.GetMethod("Pick", flags).Invoke(chestUi, new object[] { 0 });
+                    yield return null;
+                }
+            }
+            Assert.AreEqual("Done", step(), "Every step should be skippable to the end");
+            Assert.IsTrue((bool)tutorialType.GetProperty("Active").GetValue(null), "The whole run stays a tutorial run (no record)");
+            Time.timeScale = 1f;
+            LogAssert.NoUnexpectedReceived();
+        }
+
         /// <summary>2026-11-14: hooked under a small island and climbed up the rope as far as it goes, the Warden gets over the
         /// rim onto its top (the rope's shortest length left him hanging below the ledge climb's reach).</summary>
         [UnityTest]

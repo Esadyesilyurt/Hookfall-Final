@@ -65,6 +65,9 @@ namespace Hookfall.World
             if (chests.Count < maxChests) Spawn();
         }
 
+        /// <summary>A chest now, without waiting for the timer (the tutorial).</summary>
+        public void SpawnNow() => Spawn();
+
         private void Spawn()
         {
             var candidates = new List<Island>();

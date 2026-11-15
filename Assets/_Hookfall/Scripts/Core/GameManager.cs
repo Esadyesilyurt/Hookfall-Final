@@ -96,7 +96,7 @@ namespace Hookfall.Core
             EndReason = reason;
             int stage = Hookfall.World.StageDirector.Instance != null ? Hookfall.World.StageDirector.Instance.Stage : 1;
             NewRecord = false;
-            if (!Hookfall.World.CheatCodes.Used)   // a run that used a test code counts for nothing
+            if (!Hookfall.World.CheatCodes.Used && !Hookfall.Tutorial.TutorialDirector.Active)   // a run with a test code or the tutorial counts for nothing
             {
                 NewRecord = RunRecord.Submit(RunTime, playerXP != null ? playerXP.Level : 1, Kills, stage);
                 Hookfall.Player.CharacterRoster.RecordRun(playerXP != null ? playerXP.Level : 1, Kills, RunTime);

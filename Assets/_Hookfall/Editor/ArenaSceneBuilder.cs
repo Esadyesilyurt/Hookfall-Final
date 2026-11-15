@@ -262,7 +262,10 @@ namespace Hookfall.EditorTools
 
             var gm = new GameObject("GameManager").AddComponent<GameManager>();
             SetRef(gm, "playerXP", xp);
-            new GameObject("Atmosphere").AddComponent<Atmosphere>();   // the sky of each stage (2026-11-10)
+            new GameObject("Atmosphere").AddComponent<Atmosphere>();
+            var tutorial = new GameObject("Tutorial").AddComponent<Hookfall.Tutorial.TutorialDirector>();   // only when asked for (2026-11-15)
+            SetRef(tutorial, "player", controller);
+            SetRef(tutorial, "beamMaterial", ItemPrefabs.BeamMaterial());   // the sky of each stage (2026-11-10)
 
             var generator = new GameObject("IslandGenerator").AddComponent<IslandGenerator>();
             WireIslandGenerator(generator, stats);
