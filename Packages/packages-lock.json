@@ -282,15 +282,6 @@
       },
       "hash": "d47f838ba918bbb9b26f242bd944940a711f525f"
     },
-    "com.unity.uitoolkitextensions": {
-      "version": "https://github.com/Unity-UI-Extensions/com.unity.uitoolkitextensions.git",
-      "depth": 0,
-      "source": "git",
-      "dependencies": {
-        "com.unity.modules.uielements": "1.0.0"
-      },
-      "hash": "9144c4ca6dec55f78a6197a2ce1944ea11dc98a6"
-    },
     "com.unity.visualscripting": {
       "version": "1.9.10",
       "depth": 0,
