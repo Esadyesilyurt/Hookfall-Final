@@ -401,10 +401,6 @@ namespace Hookfall.EditorTools
             SetRef(hud, "gold", gold);
             SetRef(hud, "combat", combat);
             SetRef(hud, "hook", hook);
-            var hints = new GameObject("Hints").AddComponent<HintGuide>();   // first run only (2026-11-11)
-            SetRef(hints, "hook", hook);
-            SetRef(hints, "controller", controller);
-            SetRef(hints, "combat", combat);
             var levelUpUI = new GameObject("Level Up UI").AddComponent<LevelUpUI>();
             SetRef(levelUpUI, "levelUp", levelUp);
             SetRef(levelUpUI, "stats", stats);

@@ -1665,6 +1665,173 @@ namespace Hookfall.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        /// <summary>2026-11-17: the tutorial played as a player would, never skipped: each step is done by its own move (hook the
+        /// marked island, hang on till it breaks, fly, kill in the air, air jump, land, pick a card, open the chest, right
+        /// click, call the boss at the altar) and has to move on within its time. At the end the tutorial counts as seen, and a
+        /// fall can kill again.</summary>
+        [UnityTest, Timeout(300000)]
+        public IEnumerator TutorialPlaysThroughWithoutSkipping()
+        {
+            var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+            Type tutorialType = Type.GetType("Hookfall.Tutorial.TutorialDirector, Assembly-CSharp");
+            Type hookType = Type.GetType("Hookfall.Player.GrappleHook, Assembly-CSharp");
+            Type controllerType = Type.GetType("Hookfall.Player.PlayerController, Assembly-CSharp");
+            Type levelUpType = Type.GetType("Hookfall.Progression.LevelUpSystem, Assembly-CSharp");
+            Type chestUiType = Type.GetType("Hookfall.UI.ChestResultUI, Assembly-CSharp");
+            Type spawnerType = Type.GetType("Hookfall.World.ChestSpawner, Assembly-CSharp");
+            Type stageType = Type.GetType("Hookfall.World.StageDirector, Assembly-CSharp");
+            Type altarsType = Type.GetType("Hookfall.World.Altars, Assembly-CSharp");
+            Type islandType = Type.GetType("Hookfall.World.Island, Assembly-CSharp");
+            Type abilityType = Type.GetType("Hookfall.Player.SignatureAbility, Assembly-CSharp");
+            Type statsType = Type.GetType("Hookfall.Player.PlayerStats, Assembly-CSharp");
+            PlayerPrefs.DeleteKey("hf_tutorial_done");   // RecordGuard puts the player's own value back
+            tutorialType.GetProperty("Requested").SetValue(null, true);
+            SceneManager.LoadScene("Arena");
+            yield return null;
+            yield return null;
+            object tutorial = UnityEngine.Object.FindAnyObjectByType(tutorialType);
+            GameObject player = GameObject.Find("Player");
+            Rigidbody body = player.GetComponent<Rigidbody>();
+            Component hook = player.GetComponent(hookType), controller = player.GetComponent(controllerType);
+            Component levelUp = player.GetComponent(levelUpType), stats = player.GetComponent(statsType);
+            object spawner = UnityEngine.Object.FindAnyObjectByType(spawnerType);
+            Func<string> step = () => tutorialType.GetField("step", flags).GetValue(tutorial).ToString();
+            Vector3 start = (Vector3)tutorialType.GetField("start", flags).GetValue(tutorial);
+            Transform cameraAim = Camera.main != null ? Camera.main.transform : null;
+            var aim = new GameObject("Test Aim").transform;
+            Action<Vector3, bool> throwAt = (point, zip) =>
+            {
+                aim.position = player.transform.position + Vector3.up * 1.5f;
+                aim.LookAt(point);
+                hookType.GetField("aimSource", flags).SetValue(hook, aim);
+                hookType.GetMethod("TryThrow", flags).Invoke(hook, new object[] { zip });
+                hookType.GetField("aimSource", flags).SetValue(hook, cameraAim);
+            };
+            // What a player does with a card or a chest that pops up between the steps: takes the first one.
+            Action closeModals = () =>
+            {
+                if (Time.timeScale == 0f && ((IList)levelUpType.GetProperty("Offer").GetValue(levelUp)).Count > 0)
+                    levelUpType.GetMethod("Pick").Invoke(levelUp, new object[] { 0 });
+                var chestUi = UnityEngine.Object.FindAnyObjectByType(chestUiType);
+                if (Time.timeScale == 0f && chestUi != null) chestUiType.GetMethod("Pick", flags).Invoke(chestUi, new object[] { 0 });
+            };
+            var took = new System.Text.StringBuilder();
+
+            // Each step: the move (once, then again every half second if asked), until the tutorial moves on.
+            IEnumerator Play(string name, float seconds, Action move, Action each, bool repeat)
+            {
+                Assert.AreEqual(name, step(), "The tutorial is on another step than the one being played");
+                float began = Time.realtimeSinceStartup, nextMove = 0f;
+                while (step() == name && Time.realtimeSinceStartup - began < seconds)
+                {
+                    if (move != null && Time.realtimeSinceStartup >= nextMove) { move(); nextMove = repeat ? Time.realtimeSinceStartup + 0.5f : float.MaxValue; }
+                    each?.Invoke();
+                    yield return null;
+                }
+                took.Append($"{name} {Time.realtimeSinceStartup - began:0.0}s  ");
+                if (step() == name)
+                    took.Append($"[timeScale {Time.timeScale}, state {Type.GetType("Hookfall.Core.GameManager, Assembly-CSharp").GetProperty("Instance").GetValue(null)?.GetType().GetProperty("State").GetValue(Type.GetType("Hookfall.Core.GameManager, Assembly-CSharp").GetProperty("Instance").GetValue(null))}, " +
+                                $"hook out {hookType.GetProperty("IsOut").GetValue(hook)} attached {hookType.GetProperty("IsAttached").GetValue(hook)}, player {player.transform.position}]");
+                Assert.AreNotEqual(name, step(), $"Step {name} did not move on in {seconds} s of play ({took})");
+            }
+
+            // Hook the island the beam marks.
+            var target = (Component)tutorialType.GetField("target", flags).GetValue(tutorial);
+            Assert.IsNotNull(target, "The tutorial marks no island to hook");
+            yield return Play("Hook", 6f, () => { if (!(bool)hookType.GetProperty("IsOut").GetValue(hook)) throwAt((Vector3)islandType.GetProperty("Top").GetValue(target), false); }, null, true);
+            // Hang on until it cracks and breaks.
+            yield return Play("Crack", 12f, null, null, false);
+            // Let go and fly. Back on the tower after the break, hook the island the marker shows and let go of it.
+            yield return Play("Fly", 8f, () =>
+            {
+                bool grounded = !(bool)controllerType.GetProperty("IsAirborne").GetValue(controller);
+                var marked = (Component)tutorialType.GetField("target", flags).GetValue(tutorial);
+                bool attached = (bool)hookType.GetProperty("IsAttached").GetValue(hook);
+                if (attached && !grounded) hookType.GetMethod("Release").Invoke(hook, null);   // let go in the air
+                else if (!attached && grounded && marked != null && !(bool)hookType.GetProperty("IsOut").GetValue(hook)) throwAt((Vector3)islandType.GetProperty("Top").GetValue(marked), false);
+            }, () =>
+            {
+                // Standing (hooked or not): step off the edge towards the island (where W and Space take a player).
+                var marked = (Component)tutorialType.GetField("target", flags).GetValue(tutorial);
+                if (marked == null || (bool)controllerType.GetProperty("IsAirborne").GetValue(controller)) return;
+                Vector3 away = (Vector3)islandType.GetProperty("Top").GetValue(marked) - player.transform.position;
+                away.y = 0f;
+                for (float d = 1f; d < 60f; d += 1f)
+                {
+                    Vector3 spot = player.transform.position + away.normalized * d + Vector3.up;
+                    if (Physics.Raycast(spot, Vector3.down, 8f, ~0, QueryTriggerInteraction.Ignore)) continue;
+                    Teleport(player, spot + away.normalized);
+                    break;
+                }
+            }, true);
+            // Stay up in the air where the bats are: the weapons fire.
+            Vector3 hold = player.transform.position.y < start.y - 60f ? start + Vector3.up * 12f : player.transform.position;
+            yield return Play("Weapons", 40f, null, () =>
+            {
+                body.position = hold;
+                player.transform.position = hold;
+                body.linearVelocity = Vector3.zero;
+                closeModals();
+            }, false);
+            // A double jump in the air.
+            yield return Play("AirMoves", 4f, () =>
+            {
+                controllerType.GetMethod("RefillAirMoves").Invoke(controller, null);
+                controllerType.GetField("airJumpQueued", flags).SetValue(controller, true);
+            }, closeModals, true);
+            // Back on the tower top.
+            yield return Play("Land", 6f, () => Teleport(player, start + Vector3.up * 0.5f), closeModals, false);
+            // The level-up the tutorial gives: the first card.
+            yield return Play("LevelUp", 4f, null, () => { if (Time.timeScale == 0f) levelUpType.GetMethod("Pick").Invoke(levelUp, new object[] { 0 }); }, false);
+            // Walk up to a chest and open it (what E does), then take the first item.
+            yield return Play("Chest", 6f, () =>
+            {
+                foreach (Component chest in (IEnumerable)spawnerType.GetProperty("Chests").GetValue(spawner))
+                {
+                    if (chest == null) continue;
+                    Teleport(player, chest.transform.position + Vector3.right * 1.5f);
+                    spawnerType.GetMethod("Open").Invoke(spawner, new object[] { chest });
+                    break;
+                }
+            }, closeModals, false);
+            // The character's own right click (the Warden's: a zip to an island in reach).
+            Teleport(player, start + Vector3.up * 0.5f);
+            yield return Play("RightClick", 6f, () =>
+            {
+                object ability = abilityType.GetProperty("Current").GetValue(null);
+                if (ability != null) { abilityType.GetMethod("TryUse").Invoke(ability, null); return; }
+                float range = (float)hookType.GetProperty("ZipRange").GetValue(hook);
+                foreach (Component island in (IList)islandType.GetField("All").GetValue(null))
+                {
+                    Vector3 top = (Vector3)islandType.GetProperty("Top").GetValue(island);
+                    float d = Vector3.Distance(top, player.transform.position);
+                    if (d > 12f && d < range * 0.8f && island.GetType().GetProperty("Kind").GetValue(island).ToString() != "Tower") { throwAt(top, true); break; }
+                }
+            }, closeModals, true);
+            // Go to the boss altar on the tower top and call the boss (what E does there).
+            object stage = stageType.GetProperty("Instance").GetValue(null);
+            yield return Play("Boss", 8f, () =>
+            {
+                Vector3? altar = (Vector3?)altarsType.GetProperty("BossAltar").GetValue(null);
+                Assert.IsNotNull(altar, "No boss altar to point at");
+                Teleport(player, altar.Value + Vector3.right * 2f);
+                Assert.IsTrue((bool)stageType.GetProperty("BossReady").GetValue(stage), "The tutorial's gold did not make the boss ready");
+                stageType.GetMethod("SummonBoss").Invoke(stage, null);
+            }, closeModals, false);
+            // The boss's entrance and the first part of the fight: the tutorial talks, then lets go.
+            yield return Play("Fight", 90f, null, closeModals, false);
+            yield return Play("End", 15f, null, closeModals, false);
+            TestContext.WriteLine("tutorial played through: " + took);
+
+            Assert.AreEqual("Done", step());
+            Assert.AreEqual(1, PlayerPrefs.GetInt("hf_tutorial_done", 0), "Reaching the end should mark the tutorial as seen");
+            float abyss = (float)statsType.GetField("abyssKillHeight", flags).GetValue(stats);
+            Assert.Greater(abyss, -10000f, "After the tutorial a fall into the abyss should kill again");
+            UnityEngine.Object.Destroy(aim.gameObject);
+            Time.timeScale = 1f;
+            LogAssert.NoUnexpectedReceived();
+        }
+
         /// <summary>2026-11-16: an island held by the hook cracks after 5 s, breaks after 2 s more and throws the hook off; the
         /// hook cannot catch it until it has mended, then it can again.</summary>
         [UnityTest]

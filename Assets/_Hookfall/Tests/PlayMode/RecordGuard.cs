@@ -10,7 +10,7 @@ namespace Hookfall.Tests
     public class RecordGuard
     {
         private static readonly string[] FloatKeys = { "hf_best_time", "hf_longest_time" };
-        private static readonly string[] IntKeys = { "hf_best_level", "hf_best_kills", "hf_best_stage", "hf_total_kills", "hf_max_level", "hf_hints_done" };
+        private static readonly string[] IntKeys = { "hf_best_level", "hf_best_kills", "hf_best_stage", "hf_total_kills", "hf_max_level", "hf_hints_done", "hf_tutorial_done" };
         private static readonly string[] StringKeys = { "hf_character", "hf_language", "hf_codex_items", "hf_codex_kills" };
         private readonly Dictionary<string, object> saved = new Dictionary<string, object>();
 
