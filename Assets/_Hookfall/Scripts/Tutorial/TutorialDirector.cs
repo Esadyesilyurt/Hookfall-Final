@@ -36,7 +36,7 @@ namespace Hookfall.Tutorial
         // Per step: the keys shown, the line (English source text), the HUD element that glows.
         private static readonly string[][] Keys =
         {
-            new[] { "LMB" }, new[] { "LMB" }, new string[0], new string[0], new[] { "Space", "Shift" }, new string[0], new[] { "1", "2", "3" },
+            new[] { "LMB" }, new[] { "LMB" }, new[] { "LMB" }, new string[0], new[] { "Space", "Shift" }, new string[0], new[] { "1", "2", "3" },
             new[] { "E" }, new[] { "RMB" }, new[] { "E" }, new string[0], new string[0],
         };
         private static readonly string[] Lines =
@@ -50,7 +50,10 @@ namespace Hookfall.Tutorial
             null, null, null, "Attack Pill", "Abilities", "Attack Pill", null, null, "Zip", "Boss Meter", null, null,
         };
 
-        /// <summary>Set by the main menu's Tutorial button; the next Arena load runs the tutorial.</summary>
+        /// <summary>Set to 1 in PlayerPrefs once the last line has been reached (or skipped to): later runs are normal ones.</summary>
+        public const string DoneKey = "hf_tutorial_done";
+
+        /// <summary>Set by the main menu while the tutorial has not been finished; the next Arena load runs it.</summary>
         public static bool Requested { get; set; }
         /// <summary>True for the whole tutorial run (no record, no first-run hints).</summary>
         public static bool Active { get; private set; }
@@ -144,6 +147,11 @@ namespace Hookfall.Tutorial
             {
                 root.SetActive(false);
                 Highlight(null);
+                // From here it is a real run: the Warden can die again, and the next run starts without the tutorial.
+                IslandGenerator islands = FindAnyObjectByType<IslandGenerator>();
+                stats.SetAbyssKillHeight(islands != null ? islands.AbyssKillHeight : -70f);
+                PlayerPrefs.SetInt(DoneKey, 1);
+                PlayerPrefs.Save();
                 return;
             }
             ShowLine(i);
@@ -151,7 +159,7 @@ namespace Hookfall.Tutorial
             switch (step)
             {
                 case Step.Hook:
-                    target = FirstIsland();
+                    target = FirstIsland(start);
                     if (target != null && beamMaterial != null) beam = LightBeam.Build(target.transform, beamMaterial, 40f, 2f, UITheme.Gold);
                     break;
                 case Step.Weapons:
@@ -191,7 +199,7 @@ namespace Hookfall.Tutorial
 
         private void Update()
         {
-            KeepSafe();
+            if (step != Step.Done) KeepSafe();
             GameManager gm = GameManager.Instance;
             RunState state = gm != null ? gm.State : RunState.Playing;
             float dt = Time.deltaTime;
@@ -231,6 +239,10 @@ namespace Hookfall.Tutorial
                     if (target != null && target.Broken) Next();
                     break;
                 case Step.Fly:
+                    // The swing often ends back on the tower when the island breaks: then point at a whole island to hook.
+                    bool standing = !player.IsAirborne && !hook.IsOut;
+                    if (standing && (target == null || target.Broken)) target = FirstIsland(player.transform.position);
+                    HUD.TutorialMarker = standing && target != null ? target.Top : (Vector3?)null;
                     timer = player.IsAirborne && !hook.IsOut ? timer + dt : 0f;
                     if (timer >= 1f) Next();
                     break;
@@ -281,15 +293,15 @@ namespace Hookfall.Tutorial
             player.Body.linearVelocity = Vector3.zero;
         }
 
-        /// <summary>The first island to hook: an inner island near the tower, within the hook's reach.</summary>
-        private Island FirstIsland()
+        /// <summary>An island to hook from a place: an inner island about 30 m off, within the hook's reach, not broken.</summary>
+        private static Island FirstIsland(Vector3 from)
         {
             Island best = null;
             float bestScore = float.MaxValue;
             foreach (Island island in Island.All)
             {
-                if (island.Kind == IslandKind.Tower || island.Kind == IslandKind.Boss) continue;
-                float d = Vector3.Distance(island.Top, start);
+                if (island.Kind == IslandKind.Tower || island.Kind == IslandKind.Boss || island.Broken) continue;
+                float d = Vector3.Distance(island.Top, from);
                 if (d < 15f) continue;
                 float score = Mathf.Abs(d - 30f) + (island.Kind == IslandKind.Inner ? 0f : 20f);
                 if (score < bestScore) { bestScore = score; best = island; }

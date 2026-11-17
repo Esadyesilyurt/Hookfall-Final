@@ -105,7 +105,6 @@ namespace Hookfall.UI
             // The menu: one strip along the bottom, Play in the middle of it.
             RectTransform menu = UIFactory.Rect(m, "Menu", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 52f), new Vector2(1800f, 96f), new Vector2(0.5f, 0f));
             UIFactory.Row(menu, 16f, 0, TextAnchor.MiddleCenter).childForceExpandHeight = false;
-            UIFactory.Button(menu, "Tutorial", StartTutorial, 230f, 66f, null, UISkin.Icon("Quest"));
             UIFactory.Button(menu, "Codex", () => Show(codex), 220f, 66f, null, UISkin.Icon("Codex"));
             UIFactory.Button(menu, "Leaderboard", () => Show(leaderboard), 260f, 66f, null, UISkin.Icon("Leaderboard"));
             UIFactory.Button(menu, "Play", OnPlay, 380f, 92f, UITheme.ButtonPrimary, UISkin.Icon("Play"));
@@ -348,16 +347,11 @@ namespace Hookfall.UI
             else Show(intro);
         }
 
-        /// <summary>The guided run with the character chosen last (Hookfall.Tutorial.TutorialDirector).</summary>
-        private static void StartTutorial()
-        {
-            Hookfall.Tutorial.TutorialDirector.Requested = true;
-            StartRun();
-        }
-
         private static void StartRun()
         {
             introShown = true;
+            // The first run is the guided one (Hookfall.Tutorial.TutorialDirector), until its last line has been reached once.
+            if (PlayerPrefs.GetInt(Hookfall.Tutorial.TutorialDirector.DoneKey, 0) == 0) Hookfall.Tutorial.TutorialDirector.Requested = true;
             SceneManager.LoadScene(GameManager.ArenaScene);
         }
 
