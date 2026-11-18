@@ -303,6 +303,8 @@ namespace Hookfall.World
                 prop.transform.position = island.position + new Vector3(dir.x * distance, 0f, dir.y * distance);
                 prop.transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
                 prop.transform.localScale = Vector3.one * Random.Range(0.8f, 1.3f);
+                // Only to look at (2026-11-18): the Warden walks through rocks and ruins on the way to chests and altars.
+                foreach (Collider c in prop.GetComponentsInChildren<Collider>()) Destroy(c);
             }
         }
 
