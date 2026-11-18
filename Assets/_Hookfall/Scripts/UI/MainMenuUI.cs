@@ -1,6 +1,6 @@
 // Hookfall - main menu (GDD 6, 9.1): the logo and the menu on the left over the live tower scene (Play, Leaderboard,
 // Settings, Quit, the best run; typing HEPSIAC opens every character and the codex, for tests and demos), the character select (the roster on the left, the chosen character in full on
-// the right) and the intro shown on the first Play of a session.
+// the right). The story screen before the first run was removed on 2026-11-18.
 // AI disclosure: written with Claude (Anthropic) on 2026-11-07; rebuilt on 2026-11-10 with the new skin and a roster
 // with a detail view. Prompts and changes are recorded in Docs/PromptLog.md.
 using System.Collections.Generic;
@@ -16,12 +16,6 @@ namespace Hookfall.UI
 {
     public class MainMenuUI : MonoBehaviour
     {
-        [SerializeField, TextArea(3, 6)] private string[] introLines =
-        {
-            "Long ago, a kingdom raised a fortress around the Heartstone, a relic strong enough to bend gravity.",
-            "When the fortress fell, the land broke apart, but the pieces never fell. The Heartstone holds them above an endless abyss.",
-            "You are a Warden of the Order of the Tether. Guard the Heartstone for as long as you can."
-        };
         [Tooltip("Typed on the main menu (test and demo builds): opens every character and the whole codex.")]
         [SerializeField] private string unlockAllCode = "HEPSIAC";
 
@@ -30,9 +24,8 @@ namespace Hookfall.UI
         [Tooltip("Every item, for the codex.")]
         [SerializeField] private ItemBase[] items = new ItemBase[0];
 
-        private static bool introShown;
         private GameObject select;
-        private GameObject main, settings, intro, leaderboard, codex;
+        private GameObject main, settings, leaderboard, codex;
         private string typed = "";
 
         // Character select: the roster's tiles and the detail view of the one that is picked.
@@ -115,20 +108,6 @@ namespace Hookfall.UI
             codex = CodexPanel.Build(c, () => Show(main), items);
             select = BuildSelect(c);
 
-            Image introImage = UIFactory.Panel(c, "Intro", new Vector2(1200f, 700f), UITheme.Panel);
-            UIFactory.Column(introImage, 20f, 56, TextAnchor.UpperCenter);
-            UIFactory.Diamond(UIFactory.Item(introImage.transform, "Emblem", -1f, 120f), UISkin.Icon("Zip"), "", 120f, UITheme.Player);
-            for (int i = 0; i < introLines.Length; i++)
-            {
-                TextMeshProUGUI line = UIFactory.Sized(UIFactory.Text(introImage.transform, "Line", introLines[i], 30f, UITheme.Text), -1f, 96f);
-                UIPop.Add(line, 0.2f + i * 0.5f, 1f);
-            }
-            RectTransform introButtons = UIFactory.Item(introImage.transform, "Buttons", -1f, 74f);
-            UIFactory.Row(introButtons, 24f, 0).childForceExpandHeight = false;
-            UIFactory.Button(introButtons, "Begin", StartRun, 440f, 72f, UITheme.ButtonPrimary, UISkin.Icon("Play"));
-            UIFactory.Button(introButtons, "Skip", StartRun, 220f, 72f);
-            UIPop.Add(introImage, 0f, 0.9f);
-            intro = introImage.gameObject;
 
             Show(main);
         }
@@ -141,7 +120,6 @@ namespace Hookfall.UI
             leaderboard.SetActive(panel == leaderboard);
             codex.SetActive(panel == codex);
             select.SetActive(panel == select);
-            intro.SetActive(panel == intro);
         }
 
         // ---------------------------------------------------------------- the menu's test code (2026-11-18)
@@ -161,7 +139,7 @@ namespace Hookfall.UI
             SceneManager.LoadScene(GameManager.MenuScene);   // the roster and the codex rebuild open
         }
 
-        private void OnPlay() => Show(characters.Length > 0 ? select : intro);
+        private void OnPlay() { if (characters.Length > 0) Show(select); else StartRun(); }
 
         // ---------------------------------------------------------------- character select
 
@@ -345,13 +323,11 @@ namespace Hookfall.UI
         {
             if (character == null || !CharacterRoster.IsUnlocked(character)) return;
             CharacterRoster.SelectedId = character.id;
-            if (introShown) StartRun();
-            else Show(intro);
+            StartRun();
         }
 
         private static void StartRun()
         {
-            introShown = true;
             // The first run is the guided one (Hookfall.Tutorial.TutorialDirector), until its last line has been reached once.
             if (PlayerPrefs.GetInt(Hookfall.Tutorial.TutorialDirector.DoneKey, 0) == 0) Hookfall.Tutorial.TutorialDirector.Requested = true;
             SceneManager.LoadScene(GameManager.ArenaScene);

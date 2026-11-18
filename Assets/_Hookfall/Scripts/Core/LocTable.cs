@@ -623,7 +623,7 @@ namespace Hookfall.Core
             { "Gold opens chests: stand by one and press E", "Altın sandık açar: yanına git, E'ye bas" },
             { "{0}: your own power", "{0}: sana özgü güç" },
             { "Altars at the edge call a mini boss for gold", "Kenardaki sunaklar altınla mini boss çağırır" },
-            { "Earn the stage's gold, then call the boss here", "Bölümün altınını topla, sonra boss'u burada çağır" },
+            { "Collect {0} gold, then call the boss at the top of the tower", "{0} altın topla, sonra boss'u kulenin tepesinden çağır" },
             { "Hit and run: stay in the air", "Vur ve kaç: havada kal" },
             { "Survive as long as you can", "Olabildiğince uzun hayatta kal" },
             { "Enter · skip", "Enter · geç" },

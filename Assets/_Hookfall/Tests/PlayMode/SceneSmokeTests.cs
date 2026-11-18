@@ -1838,23 +1838,20 @@ namespace Hookfall.Tests
                     if (d > 12f && d < range * 0.8f && island.GetType().GetProperty("Kind").GetValue(island).ToString() != "Tower") { throwAt(top, true); break; }
                 }
             }, closeModals, true);
-            // Go to the nearest mini boss altar, then to the boss altar on the tower top: shown, not fought.
+            // Go to the nearest mini boss altar: shown, not fought.
             object altars = altarsType.GetProperty("Instance").GetValue(null);
             yield return Play("MiniBoss", 6f, () =>
             {
                 foreach (Transform altar in (IEnumerable)altarsType.GetProperty("MiniAltars").GetValue(altars))
                     if (altar != null) { Teleport(player, altar.position + Vector3.right * 2f + Vector3.up); break; }
             }, closeModals, false);
-            yield return Play("Boss", 6f, () =>
-            {
-                Vector3? altar = (Vector3?)altarsType.GetProperty("BossAltar").GetValue(null);
-                Assert.IsNotNull(altar, "No boss altar to point at");
-                Teleport(player, altar.Value + Vector3.right * 2f);
-            }, closeModals, false);
-            object stage = stageType.GetProperty("Instance").GetValue(null);
-            Assert.IsNull(stageType.GetProperty("Boss").GetValue(stage), "The tutorial should not start a boss fight");
             yield return Play("Tip", 10f, null, closeModals, false);
             yield return Play("End", 15f, null, closeModals, false);
+            // Last: the boss is only told about (its gold and the tower top's altar).
+            Assert.IsNotNull(altarsType.GetProperty("BossAltar").GetValue(null), "No boss altar to point at");
+            yield return Play("Boss", 15f, null, closeModals, false);
+            object stage = stageType.GetProperty("Instance").GetValue(null);
+            Assert.IsNull(stageType.GetProperty("Boss").GetValue(stage), "The tutorial should not start a boss fight");
             TestContext.WriteLine("tutorial played through: " + took);
 
             Assert.AreEqual("Done", step());

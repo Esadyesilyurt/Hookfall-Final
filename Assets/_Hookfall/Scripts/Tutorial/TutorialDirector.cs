@@ -3,7 +3,8 @@
 // thing, and Enter skips it. The Warden cannot die here (health tops up, a fall brings him back to the tower), the horde
 // waits until the weapons have been shown, XP never reaches a level-up before the level-up step, and the run counts for
 // no record. 2026-11-18: the rope (W/S), steering in the air (A/D), power-ups and the mini boss altars are shown, any
-// island that breaks under the hook ends the crack step, and the boss altar is only pointed at: no boss fight.
+// island that breaks under the hook ends the crack step, and the boss is only told about in the last line (the gold it
+// takes, the altar on the tower top): no boss fight.
 // AI disclosure: written with Claude (Anthropic) on 2026-11-15. Prompts and changes are recorded in Docs/PromptLog.md.
 using Hookfall.Audio;
 using Hookfall.Core;
@@ -37,16 +38,18 @@ namespace Hookfall.Tutorial
         [Tooltip("Seconds an altar step points before it lets the run go on without the player going there.")]
         [SerializeField] private float altarTime = 14f;
         [SerializeField] private float tipTime = 5f;
+        [Tooltip("Seconds the last line (the boss: how much gold, where to call it) stays.")]
+        [SerializeField] private float bossWordTime = 8f;
         [SerializeField] private float lastWordTime = 4f;
 
-        private enum Step { Hook, Crack, Fly, Rope, Steer, Weapons, AirMoves, Land, PowerUp, LevelUp, Chest, RightClick, MiniBoss, Boss, Tip, End, Done }
+        private enum Step { Hook, Crack, Fly, Rope, Steer, Weapons, AirMoves, Land, PowerUp, LevelUp, Chest, RightClick, MiniBoss, Tip, End, Boss, Done }
 
         // Per step: the keys shown, the line (English source text), the HUD element that glows.
         private static readonly string[][] Keys =
         {
             new[] { "LMB" }, new[] { "LMB" }, new[] { "LMB" }, new[] { "W", "S" }, new[] { "A", "D" }, new string[0],
             new[] { "Space", "Shift" }, new string[0], new string[0], new[] { "1", "2", "3" }, new[] { "E" }, new[] { "RMB" },
-            new[] { "E" }, new[] { "E" }, new string[0], new string[0],
+            new[] { "E" }, new string[0], new string[0], new[] { "E" },
         };
         private static readonly string[] Lines =
         {
@@ -55,12 +58,12 @@ namespace Hookfall.Tutorial
             "Double jump · dash", "Islands refill Space and Shift, but enemies reach you there",
             "Power-ups float in the air: touch one to use it", "Level up: pick one of three upgrades",
             "Gold opens chests: stand by one and press E", "{0}: your own power",
-            "Altars at the edge call a mini boss for gold", "Earn the stage's gold, then call the boss here",
-            "Hit and run: stay in the air", "Survive as long as you can",
+            "Altars at the edge call a mini boss for gold", "Hit and run: stay in the air", "Survive as long as you can",
+            "Collect {0} gold, then call the boss at the top of the tower",
         };
         private static readonly string[] Glows =
         {
-            null, null, null, null, null, null, "Abilities", "Abilities", null, null, null, "Zip", null, "Boss Meter", null, null,
+            null, null, null, null, null, null, "Abilities", "Abilities", null, null, null, "Zip", null, null, null, "Boss Meter",
         };
 
         /// <summary>Set to 1 in PlayerPrefs once the last line has been reached (or skipped to): later runs are normal ones.</summary>
@@ -324,12 +327,6 @@ namespace Hookfall.Tutorial
                     bool called = Altars.Instance != null && Altars.Instance.MiniBoss != null;
                     if (called || timer >= altarTime || (altar.HasValue && Vector3.Distance(altar.Value, player.transform.position) <= altarReach)) Next();
                     break;
-                case Step.Boss:
-                    HUD.TutorialMarker = Altars.BossAltar;
-                    timer += dt;
-                    bool there = Altars.BossAltar.HasValue && Vector3.Distance(Altars.BossAltar.Value, player.transform.position) <= altarReach;
-                    if (there || timer >= altarTime) Next();
-                    break;
                 case Step.Tip:
                     timer += dt;
                     if (timer >= tipTime) Next();
@@ -337,6 +334,12 @@ namespace Hookfall.Tutorial
                 case Step.End:
                     timer += dt;
                     if (timer >= lastWordTime) Next();
+                    break;
+                case Step.Boss:
+                    // Only told: how much gold, and the altar on the tower top. The player finds the fight later.
+                    HUD.TutorialMarker = Altars.BossAltar;
+                    timer += dt;
+                    if (timer >= bossWordTime) Next();
                     break;
             }
         }
@@ -441,7 +444,7 @@ namespace Hookfall.Tutorial
             keyRow.gameObject.SetActive(Keys[i].Length > 0);
             SignatureAbility ability = SignatureAbility.Current;
             string name = ability != null ? SignatureInfo.Name(ability.Kind) : SignatureInfo.Name(SignatureKind.Zip);
-            line.text = Loc.F(Lines[i], name);
+            line.text = (Step)i == Step.Boss ? Loc.F(Lines[i], StageDirector.Instance != null ? StageDirector.Instance.GoldTarget : 0) : Loc.F(Lines[i], name);
             progress.text = $"{i + 1} / {Lines.Length}   ·   " + Loc.T("Enter · skip");
             pop = 1f;
         }
