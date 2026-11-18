@@ -134,7 +134,7 @@ namespace Hookfall.World
             if (MiniBoss != null || stage == null || stage.Current != StageDirector.Phase.Gathering) return;
             for (int i = 0; i < miniAltars.Count; i++)
             {
-                if (!Near(miniAltars[i], p)) continue;
+                if (miniAltars[i] == null || !Near(miniAltars[i], p)) continue;
                 bool canPay = wallet != null && wallet.Gold >= MiniCost;
                 HUD.InteractPrompt = canPay ? Loc.F("Call a mini boss  ·  {0} gold", MiniCost)
                     : "<color=#F2403A>" + Loc.F("Mini boss  ·  {0} gold needed", MiniCost) + "</color>";
@@ -181,7 +181,8 @@ namespace Hookfall.World
                 int pick = far > 0 ? Random.Range(0, far--) : 0;
                 Island island = candidates[pick];
                 candidates.RemoveAt(pick);
-                miniAltars.Add(Instantiate(miniAltarPrefab, island.Top, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), transform).transform);
+                // A child of its island: standing on it counts as the island, and the hook catching it climbs onto the island.
+                miniAltars.Add(Instantiate(miniAltarPrefab, island.Top, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), island.transform).transform);
             }
         }
     }

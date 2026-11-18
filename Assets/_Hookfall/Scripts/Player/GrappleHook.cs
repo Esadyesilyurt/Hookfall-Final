@@ -45,6 +45,8 @@ namespace Hookfall.Player
         [Tooltip("Pull towards the anchor while reeling (m/s²), to climb up onto islands.")]
         [SerializeField] private float zipReelPull = 16f;
         [SerializeField] private float zipMinRope = 4f;
+        [Tooltip("How much farther than the shortest rope the Warden may be from the anchor and still climb over (the swing stretches the rope).")]
+        [SerializeField] private float climbSlack = 6f;
         [SerializeField] private float zipMaxTime = 4f;
         [SerializeField] private float zipEndLift = 4f;
 
@@ -53,8 +55,8 @@ namespace Hookfall.Player
         [Tooltip("Pull towards the anchor while W is held (m/s²).")]
         [SerializeField] private float ropeClimbPull = 14f;
         [Tooltip("At the top of the rope, an island whose top is at most this far above the Warden is climbed onto (2026-11-14: " +
-                 "small islands hooked from below left the Warden hanging out of the ledge climb's reach).")]
-        [SerializeField] private float climbOverReach = 14f;
+                 "small islands hooked from below left the Warden hanging out of the ledge climb's reach; 30 m since 2026-11-18).")]
+        [SerializeField] private float climbOverReach = 30f;
 
         [Header("References")]
         [Tooltip("Usually the main camera: the hook fires through the screen centre.")]
@@ -172,7 +174,9 @@ namespace Hookfall.Player
         /// <summary>Up the rope as far as it goes, right under the island it caught: over the rim and onto its top.</summary>
         private void ClimbOverAtTop()
         {
-            if (joint.maxDistance > zipMinRope + 0.05f || Vector3.Distance(controller.Body.position, anchorPoint) > zipMinRope + 1.5f) return;
+            // Rope all the way in: climb. The spring stretches while the Warden swings round the island, so the distance
+            // allowed is generous; 1.5 m left him circling a small island with W held (2026-11-18).
+            if (joint.maxDistance > zipMinRope + 0.05f || Vector3.Distance(controller.Body.position, anchorPoint) > zipMinRope + climbSlack) return;
             Island island = anchorBody != null ? anchorBody.GetComponentInParent<Island>() : null;
             if (island == null || controller.Body.position.y < island.Top.y - climbOverReach) return;
             if (controller.ClimbOnto(island)) Release();

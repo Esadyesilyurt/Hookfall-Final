@@ -329,12 +329,24 @@ namespace Hookfall.Player
             float radius = capsule.radius * 0.95f;
             float distance = bounds.extents.y - radius + groundCheckDistance;
 
-            if (Physics.SphereCast(bounds.center, radius, Vector3.down, out RaycastHit hit, distance,
-                    ~0, QueryTriggerInteraction.Ignore))
+            // The nearest island under the feet. Anything else in the way (an enemy, a pickup, the Warden's own capsule)
+            // is skipped: taking only the first hit left the Warden "airborne" on an island, without the Space and Shift
+            // refill, whenever a bat was under him (2026-11-18).
+            int count = Physics.SphereCastNonAlloc(bounds.center, radius, Vector3.down, groundHits, distance, ~0, QueryTriggerInteraction.Ignore);
+            Island best = null;
+            float bestDistance = float.MaxValue;
+            for (int i = 0; i < count; i++)
             {
-                return hit.collider.GetComponentInParent<Island>();
+                if (groundHits[i].distance >= bestDistance) continue;
+                Island island = groundHits[i].collider.GetComponentInParent<Island>();
+                if (island == null) continue;
+                best = island;
+                bestDistance = groundHits[i].distance;
             }
-            return null;
+            return best;
         }
+
+        // shortcut: 16 hits per ground check; a crowd thicker than that under the feet could hide the island for a frame.
+        private static readonly RaycastHit[] groundHits = new RaycastHit[16];
     }
 }
