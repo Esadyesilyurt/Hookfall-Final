@@ -120,7 +120,7 @@ Values the GDD does not give, picked by Claude on 2026-11-07 when building Weeks
 | Speed FOV | Full at 40 m/s | CameraRig |
 | Double jump | Space in the air when no wall is near: +11 m/s up (a fall counts as 0), once per flight, refilled on landing | PlayerController |
 | Dash | Left Shift in the air: 32 m/s (or the current speed if faster) for 0.18 s towards W/A/S/D relative to the camera, or where the camera looks; once per flight, refilled on landing | PlayerController |
-| Props | Rocks, ruins, crystals, bushes, lanterns and statues have mesh colliders (none before 2026-11-08) | ModelSetup |
+| Props | Rocks, ruins, crystals, bushes, lanterns and statues are only to look at: the island props lose their colliders when placed (2026-11-18: they blocked the way to chests and altars; mesh colliders from 2026-11-08 until then) | IslandGenerator, ModelSetup |
 | Sound mix | Effects 60%, music 45% by default; hits play at most every 0.09 s and two at once, deaths every 0.07 s, gems every 0.06 s; rare events louder | GameSettings, AudioWiring |
 
 ### Characters (2026-11-08)
