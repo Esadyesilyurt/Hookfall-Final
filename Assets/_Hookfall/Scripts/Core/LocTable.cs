@@ -9,33 +9,24 @@ namespace Hookfall.Core
     {
         public static readonly Dictionary<string, string> Turkish = new Dictionary<string, string>
         {
-            // ---- Main menu, intro, credits
-            { "Hold the watch above the abyss", "Uçurumun üstünde nöbet tut" },
+            // ---- Main menu, intro
+            { "All characters and the codex unlocked", "Tüm karakterler ve kodeks açıldı" },
+            { "Swing above the abyss", "Uçurumun üstünde salın" },
             { "Play", "Oyna" },
             { "Leaderboard", "Sıralama" },
             { "Settings", "Ayarlar" },
-            { "Credits", "Emeği Geçenler" },
             { "Quit", "Çık" },
             { "Back", "Geri" },
             { "Skip", "Geç" },
-            { "Hold the watch", "Nöbeti tut" },
-            { "No watch held yet", "Henüz nöbet tutulmadı" },
-            { "<b>Best watch {0}</b>\nLevel {1} · {2} kills", "<b>En iyi nöbet {0}</b>\nSeviye {1} · {2} öldürme" },
-            { "CREDITS", "EMEĞİ GEÇENLER" },
+            { "Begin", "Başla" },
+            { "No run yet", "Henüz oyun yok" },
+            { "<b>Best run {0}</b>\nLevel {1} · {2} kills", "<b>En iyi oyun {0}</b>\nSeviye {1} · {2} öldürme" },
             { "Long ago, a kingdom raised a fortress around the Heartstone, a relic strong enough to bend gravity.",
               "Çok eskiden bir krallık, yerçekimini bükecek kadar güçlü bir kalıntı olan Kalp Taşı'nın çevresine bir kale kurdu." },
             { "When the fortress fell, the land broke apart, but the pieces never fell. The Heartstone holds them above an endless abyss.",
               "Kale düştüğünde topraklar parçalandı ama parçalar hiç düşmedi. Kalp Taşı onları sonsuz bir uçurumun üstünde tutuyor." },
             { "You are a Warden of the Order of the Tether. Guard the Heartstone for as long as you can.",
               "Sen Halat Tarikatı'nın bir Bekçisisin. Kalp Taşı'nı dayanabildiğin kadar koru." },
-            { "Hookfall\nA solo project by Esad Yesilyurt\nGame Studio: AI in Game Development, Istanbul Kent University\n\n" +
-              "Made with Unity 6 (URP, Shader Graph, Cinemachine) and Blender.\n" +
-              "Code, models and writing assisted by Claude (Anthropic); see Docs/PromptLog.md.\n\n" +
-              "Sound and music: licensed files listed in Docs/Credits.md.",
-              "Hookfall\nEsad Yeşilyurt'un tek kişilik projesi\nOyun Stüdyosu: Oyun Geliştirmede Yapay Zekâ, İstanbul Kent Üniversitesi\n\n" +
-              "Unity 6 (URP, Shader Graph, Cinemachine) ve Blender ile yapıldı.\n" +
-              "Kod, modeller ve metinlerde Claude (Anthropic) yardımı alındı; bkz. Docs/PromptLog.md.\n\n" +
-              "Ses ve müzik: lisanslı dosyalar Docs/Credits.md içinde listelenir." },
 
             // ---- Character select
             { "CHOOSE YOUR WARDEN", "BEKÇİNİ SEÇ" },
@@ -62,20 +53,20 @@ namespace Hookfall.Core
             { "+10% Damage", "+%10 Hasar" },
             { "+8% Attack speed", "+%8 Saldırı hızı" },
             { "2 double jumps per flight", "Uçuş başına 2 çift zıplama" },
-            { "Hold the watch for 5:00 in one run", "Tek oyunda 5:00 nöbet tut" },
+            { "Survive 5:00 in one run", "Tek oyunda 5:00 hayatta kal" },
             { "Defeat 1,500 enemies over all runs", "Tüm oyunlarda toplam 1.500 düşman yen" },
             { "Reach level 15 in one run", "Tek oyunda 15. seviyeye ulaş" },
             { "Unlocked", "Açık" },
 
             // ---- Leaderboard
             { "GLOBAL LEADERBOARD", "GLOBAL SIRALAMA" },
-            { "<pos=2%>RANK<pos=16%>WARDEN<pos=62%>WATCH<pos=80%>CHARACTER", "<pos=2%>SIRA<pos=16%>BEKÇİ<pos=62%>NÖBET<pos=80%>KARAKTER" },
+            { "<pos=2%>RANK<pos=16%>WARDEN<pos=62%>TIME<pos=80%>CHARACTER", "<pos=2%>SIRA<pos=16%>BEKÇİ<pos=62%>SÜRE<pos=80%>KARAKTER" },
             { "Your name", "Adın" },
             { "Save name", "Adı kaydet" },
             { "Loading...", "Yükleniyor..." },
             { "Saving...", "Kaydediliyor..." },
             { "Connecting...", "Bağlanıyor..." },
-            { "No watches on the board yet.", "Sıralamada henüz nöbet yok." },
+            { "No runs on the board yet.", "Sıralamada henüz oyun yok." },
             { "You have no score on the board yet.", "Sıralamada henüz skorun yok." },
             { "You are in the top 20.", "İlk 20'desin." },
             { "You  ·  {0}  ·  {1}", "Sen  ·  {0}  ·  {1}" },
@@ -96,8 +87,6 @@ namespace Hookfall.Core
             { "Language: English", "Dil: Türkçe" },
 
             // ---- HUD and prompts
-            { "ATTACKS ON", "SALDIRI AÇIK" },
-            { "ATTACKS OFF", "SALDIRI KAPALI" },
             { "Hook", "Kanca" },
             { "Zip", "Zıpkın" },
             { "Pause", "Duraklat" },
@@ -119,10 +108,10 @@ namespace Hookfall.Core
             { "<b>Wyverns</b> — larger beasts drawn by the same power; they charge at intruders.",
               "<b>Viverler</b> — aynı güce çekilmiş daha büyük canavarlar; davetsiz misafirlerin üstüne atılırlar." },
             { "<b>Golems</b> — stone sentries of the old fortress that now attack anyone, the Warden included.",
-              "<b>Golemler</b> — eski kalenin taş nöbetçileri; artık Bekçi dahil herkese saldırıyorlar." },
+              "<b>Golemler</b> — eski kalenin taş muhafızları; artık Bekçi dahil herkese saldırıyorlar." },
 
             // ---- Run end
-            { "THE WATCH ENDS", "NÖBET BİTTİ" },
+            { "THE RUN ENDS", "OYUN BİTTİ" },
             { "NEW RECORD", "YENİ REKOR" },
             { "Retry  [R]", "Tekrar  [R]" },
             { "Menu", "Menü" },
@@ -131,7 +120,7 @@ namespace Hookfall.Core
             { "GOLD", "ALTIN" },
             { "Fell into the abyss", "Uçuruma düştün" },
             { "Health reached zero", "Canın tükendi" },
-            { "Best watch {0}  ·  level {1}  ·  {2} kills", "En iyi nöbet {0}  ·  seviye {1}  ·  {2} öldürme" },
+            { "Best run {0}  ·  level {1}  ·  {2} kills", "En iyi oyun {0}  ·  seviye {1}  ·  {2} öldürme" },
             { "Sending to the global leaderboard...", "Global sıralamaya gönderiliyor..." },
             { "Global rank #{0}  ·  your best {1}", "Global sıra #{0}  ·  en iyin {1}" },
             { "On the global leaderboard  ·  your best {0}", "Global sıralamadasın  ·  en iyin {0}" },
@@ -374,7 +363,7 @@ namespace Hookfall.Core
             { "Chilled foes take more damage", "Üşüyen düşmanlar daha fazla hasar alır" },
             { "+10% Max flight speed", "+%10 Azami uçuş hızı" },
             { "Reach level 10 in one run", "Tek oyunda 10. seviyeye ulaş" },
-            { "Hold the watch for 7:00 in one run", "Tek oyunda 7:00 nöbet tut" },
+            { "Survive 7:00 in one run", "Tek oyunda 7:00 hayatta kal" },
             { "Defeat 4,000 enemies over all runs", "Tüm oyunlarda toplam 4.000 düşman yen" },
 
             // ---- Duos, power-ups, tower cache, bridge passives (2026-11-08)
@@ -511,7 +500,7 @@ namespace Hookfall.Core
             { "STARTS WITH", "BAŞLANGIÇ EŞYALARI" },
             { "RANK", "SIRA" },
             { "WARDEN", "BEKÇİ" },
-            { "WATCH", "NÖBET" },
+            { "TIME", "SÜRE" },
             { "CHARACTER", "KARAKTER" },
             { "Level {0} · {1} kills", "Seviye {0} · {1} öldürme" },
             { "{0} double jump · {1} dash", "{0} çift zıplama · {1} atılma" },
@@ -566,7 +555,6 @@ namespace Hookfall.Core
             { "Tempest Wyrm", "Fırtına Ejderi" },
             { "The Wyrm calls the storm!", "Ejder fırtınayı çağırıyor!" },
             { "The lord of every second stage. It never holds still: strike the head, and move when it glows red.", "Her ikinci sahnenin efendisi. Hiç durmaz: kafasına vur, kızardığında yer değiştir." },
-            { "ON WATCH", "NÖBETTE" },
             // Altars, mini bosses and the relics (2026-11-12).
             { "Boss altar", "Boss sunağı" },
             { "The altar on the tower awaits", "Kuledeki sunak bekliyor" },
@@ -625,15 +613,19 @@ namespace Hookfall.Core
             { "Hold to hook an island", "Basılı tut: adaya kanca at" },
             { "Let go: you fly", "Bırak: uçarsın" },
             { "Hang on too long and the island cracks", "Fazla asılı kalırsan ada çatlar" },
+            { "On the rope: W climbs, S lets it out", "İpte: W ile tırman, S ile ipi sal" },
+            { "A and D steer you in the air", "Havada A ve D ile yön ver" },
             { "Weapons fire only in the air", "Silahlar yalnızca havada ateş eder" },
             { "Double jump · dash", "Çift zıplama · atılma" },
-            { "On islands you are safe, but unarmed", "Adada güvendesin ama silahsızsın" },
-            { "Pick an upgrade", "Bir güçlendirme seç" },
-            { "Gold opens chests", "Altın sandık açar" },
+            { "Islands refill Space and Shift, but enemies reach you there", "Adalar Space ve Shift'i yeniler, ama düşmanlar orada da saldırır" },
+            { "Power-ups float in the air: touch one to use it", "Güçlendiriciler havada süzülür: dokunduğun an kullanılır" },
+            { "Level up: pick one of three upgrades", "Seviye atladın: üç güçlendirmeden birini seç" },
+            { "Gold opens chests: stand by one and press E", "Altın sandık açar: yanına git, E'ye bas" },
             { "{0}: your own power", "{0}: sana özgü güç" },
-            { "Gold earned: call the boss at the tower", "Altın tamam: boss'u kulede çağır" },
+            { "Altars at the edge call a mini boss for gold", "Kenardaki sunaklar altınla mini boss çağırır" },
+            { "Earn the stage's gold, then call the boss here", "Bölümün altınını topla, sonra boss'u burada çağır" },
             { "Hit and run: stay in the air", "Vur ve kaç: havada kal" },
-            { "Climb as high as you can", "Olabildiğince yükseğe tırman" },
+            { "Survive as long as you can", "Olabildiğince uzun hayatta kal" },
             { "Enter · skip", "Enter · geç" },
             { "Gust", "Esinti" },
             { "Gale", "Bora" },

@@ -127,7 +127,7 @@ Values the GDD does not give, picked by Claude on 2026-11-07 when building Weeks
 | Character | Start | Unlock |
 | --- | --- | --- |
 | Warden | 100 health, Orbit Blades, 1 double jump, 1 dash | Always |
-| Skyrunner | 80 health, +20% max flight speed, +8% walk speed, Shard Burst and Gale Feather, 2 dashes | Hold the watch for 5:00 in one run |
+| Skyrunner | 80 health, +20% max flight speed, +8% walk speed, Shard Burst and Gale Feather, 2 dashes | Survive 5:00 in one run |
 | Bulwark | 150 health, +2 armor, Orbit Blades and Ward Shell | 1,500 kills over all runs |
 | Lumen | 90 health, +10% damage, +8% attack speed, Homing Sparks and Mending Moss, 2 double jumps | Reach level 15 in one run |
 
@@ -148,11 +148,11 @@ Every item belongs to one or two schools; owning 2 and 4 items of a school unloc
 | Character | Affinity | Starts with | Unlock |
 | --- | --- | --- | --- |
 | Warden | Guardian | Moonblade Halo | Always |
-| Skyrunner | Wild | Elven Skybow, Griffin Plume | Hold the watch 5:00 |
+| Skyrunner | Wild | Elven Skybow, Griffin Plume | Survive 5:00 |
 | Bulwark | Guardian | Moonblade Halo, Turtle Spirit Shell | 1,500 kills over all runs |
 | Lumen | Arcane | Will-o'-Wisps, Owl Sage's Monocle | Reach level 15 |
 | Ember Witch | Flame | Salamander Familiar, Ember Brazier | Reach level 10 |
-| Frost Seer | Frost | Frost Wyrm's Breath, Frostbite Rune | Hold the watch 7:00 |
+| Frost Seer | Frost | Frost Wyrm's Breath, Frostbite Rune | Survive 7:00 |
 | Storm Herald | Storm | Thundering Bell, Lightning Rod | 4,000 kills over all runs |
 
 School charms (Rare passives): Ember Brazier +25% burn, Frostbite Rune chilled take +6%, Lightning Rod shocked take +6%, Hemomancer's Knot +25% bleed, Arcane Focus +10% Arcane item damage, all per level. The full item-to-school table is ItemPrefabs.ItemSchools.
@@ -208,7 +208,7 @@ Bridge passives (Rare, two schools each): Steamforged Gauntlet (Flame, Frost), T
 | --- | --- | --- |
 | Large islands | 6-8, 26-40 m wide, 70-270 m out; kept empty: no golems, no chests (from 2026-11-09), and flyers never spawn on them or inside any island | IslandGenerator, EnemyDirector, ChestSpawner |
 | Inner and outer rings | 22-30 islands 40-210 m out; 42-58 small ones 190-310 m out; 8-12 perches | IslandGenerator |
-| Reach | Every island's rim within 22 m of a reachable rim (was 32 m centre to centre) | IslandGenerator |
+| Reach | Every island's rim within 16 m of a reachable rim (22 m until 2026-11-18, when some crossings were too long; 32 m centre to centre before that) | IslandGenerator |
 | Start | No prop within 4 m of the Warden's start on the tower island | IslandGenerator |
 | Edge and view | Storm wall at 390 m (wind from 350 m), far scenery 700-920 m, fog 110-400 m, far clip 1000 m | StormWall, Backdrop, ArenaSceneBuilder |
 | Open sky | 16 updrafts, 8 air channels, 24 crystals, 20 anchors; 7 chests at once (4 until 2026-11-09) | SkyFeatures, ChestSpawner |
@@ -237,7 +237,7 @@ Bridge passives (Rare, two schools each): Steamforged Gauntlet (Flame, Frost), T
 | Codex | Enemies open at the first kill and count kills; items open once owned; schools and duos always open; saved at the end of a run | Codex, CodexPanel |
 | Stage skies | Stage 1 calm day, then golden evening, violet dusk, moonlit night, red storm, and round again; a change takes 2.5 s; the far scenery is tinted to the sky | Atmosphere, Backdrop |
 | Second boss | The Tempest Wyrm takes stages 2, 4, ...; the Colossus keeps 1, 3, ... under its names in order. 8000 health (12000 until 2026-11-12) x the stage's; circles at 40 m and 20 m/s, 9 body pieces 6 m apart; lightning fan every 3.5 s; every 9 s a 0.5 s red warning, then a dive at 62 m/s that carries 28 m past the Warden (32 damage); touching the head or body 20 damage; same escorts and rage as the Colossus. Entrance: it flies in on a wide closing circle from 110 m out and 26 m below, body streaming behind, and stops 16 m over the arena's middle; no crash, no light beam (2.4 s, from 0.2 s into the cutscene) | TempestWyrm, StageDirector, CutsceneDirector, EnemyPrefabs |
-| Main menu | The camera stands on the tower top 4 m from the chosen character, who keeps watch there (50 degree view, a 2.5 degree sway every 28 s); violet dusk with a low warm sun; 8 bats and a wyvern circle beyond the wall; the menu is one strip along the bottom edge with Play in the middle | MenuStage, MainMenuUI, ArenaSceneBuilder |
+| Main menu | The camera stands on the tower top 4 m from the chosen character, who stands there (50 degree view, a 2.5 degree sway every 28 s); violet dusk with a low warm sun; 8 bats and a wyvern circle beyond the wall; the menu is one strip along the bottom edge with Play in the middle | MenuStage, MainMenuUI, ArenaSceneBuilder |
 | Healing from fighting | Lifesteal and the Soul Lantern's heal per kill give back at most 4% of max health per second together (8% while the Blood set doubles lifesteal below half health); regen, Healing Dew and the Heartstone Core are not capped (2026-11-12: a late build was immortal) | PlayerStats, SoulHarvest |
 | Bosses, eased | Colossus 10000 health (14000), Wyrm 8000 (12000); escorts 3 wyverns and 6 bats per call (5 and 10) (2026-11-12: the fights were only long) | EnemyPrefabs, Boss |
 | Hook on a boss | The hook catches a boss's body (the Wyrm's head); the boss shakes it off after 2.5 s, and it can be thrown again at once | GrappleHook |
@@ -246,7 +246,7 @@ Bridge passives (Rare, two schools each): Steamforged Gauntlet (Flame, Frost), T
 | Bosses, harder again | With the altar the boss is called when the Warden is ready: Colossus 12500 health, shards every 2.6 s for 20, slam 44; Wyrm 10000 health, spit every 3 s, dive every 7.5 s for 40 | EnemyPrefabs, Boss, TempestWyrm |
 | Relics | Nine stat charms named after the old gods. Legendary (5 picks a level): Staff of Ra, Boots of Hermes, Wings of Icarus, Hammer of Thor, Girdle of Atlas, Eye of Odin. Epic (3-4 picks): Scales of Anubis, Pearl of Poseidon, Helm of the Valkyrie | ItemPrefabs, Tools/UI/icons_items.js |
 | Islands under the hook | Any island held by the hook (the tower and the boss's islands too) holds 5 s, then cracks for 2 s (darkening, shedding rock), then breaks: the hook lets go and cannot catch it for 8 s while it lies grey and crumbling. The strain fades at half the rate it builds while the island is not held, so letting go just before the end does not reset it (2026-11-16: circling one island for ever was too easy) | Island, GrappleHook |
-| Tutorial | The first run started from the menu is the tutorial (2026-11-17: no Tutorial button; it replaces the four first-run hints), until its last line has been reached or skipped to once ("hf_tutorial_done" in PlayerPrefs); then the run goes on as a normal one in which a fall kills again, still with no record. Twelve one-line steps (hook, hang on till the island breaks, fly (with a marked island to hook if the swing ended back on the tower), weapons only in the air, double jump and dash, islands unarmed, a level-up, a chest, the right click, the boss altar, the fight, the last word), each with its keys, a gold glow on the HUD part it talks about and a marker on the place it points at; each waits for the player, Enter skips it. The horde waits until 10 bats have been sent and 6 killed; a level-up, a chest's gold and the boss's gold are given when their steps start; health tops up below 30% and a fall of 120 m brings the Warden back to the tower; the run saves no record, unlock or leaderboard score and shows no first-run hints | TutorialDirector, EnemyDirector, ChestSpawner, HUD, GameManager |
+| Tutorial | The first run started from the menu is the tutorial (2026-11-17: no Tutorial button), until its last line has been reached or skipped to once ("hf_tutorial_done" in PlayerPrefs); then the run goes on as a normal one in which a fall kills again, still with no record. Sixteen one-line steps since 2026-11-18: hook, hang on till an island breaks (any island), fly (with a marked island if the swing ended back on the tower), the rope (3 m climbed or let out), A/D steering in the air (0.6 s), weapons only in the air (10 bats, 6 kills), double jump and dash, islands refill Space and Shift but enemies reach you there, a power-up put in the air ahead, the level-up (XP never reaches a level before this step), a chest (its gold given), the right click, the nearest mini boss altar (its gold given; reaching it, calling it or 14 s), the boss altar (reaching it or 14 s; no gold and no fight), hit and run, survive. Each has its keys, a gold glow on the HUD part it talks about and a marker; Enter skips. Health tops up below 30% and a fall of 120 m brings the Warden back to the tower | TutorialDirector, XPSystem, PowerUpSpawner, EnemyDirector, ChestSpawner, HUD, GameManager |
 | Rope climb onto an island | Holding W to the rope's end (4 m) under an island whose top is at most 14 m above the Warden climbs over its rim onto the top, as the ledge climb does (2026-11-14: hooked under a small island the Warden hung below the ledge climb's 8 m reach) | GrappleHook, PlayerController |
 | Right click | The Warden keeps the Zip; every other character has its own (SignatureAbility). Charges come back one at a time; Ability cooldown cards (Zip cooldown until 2026-11-13) shorten every right click's wait by 10% each; the Zip range card and the Tether Coil are offered only to the Zip's user | SignatureAbility, PlayerStats, CombatSystem, LevelUpSystem, ShrineSpawner |
 | Retrace (Skyrunner) | Back to where she was 3 s ago (game time) with that moment's speed and health if it was higher; 0.6 s without damage on arrival; 14 s | Retrace |

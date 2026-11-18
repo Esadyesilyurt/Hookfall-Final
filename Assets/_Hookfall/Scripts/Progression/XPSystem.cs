@@ -15,6 +15,8 @@ namespace Hookfall.Progression
         public float CurrentXP { get; private set; }
         public float XPToNextLevel => Mathf.Round(10f * Mathf.Pow(Level, 1.4f));
 
+        /// <summary>While set, XP fills the bar but never reaches the next level (the tutorial shows level-ups later).</summary>
+        public bool HoldBelowLevel { get; set; }
         public event Action<int> LeveledUp;
         public event Action LevelReset;
 
@@ -31,6 +33,7 @@ namespace Hookfall.Progression
         public void AddXP(float amount)
         {
             CurrentXP += amount * (stats != null ? stats.XPMultiplier : 1f);
+            if (HoldBelowLevel) { CurrentXP = Mathf.Min(CurrentXP, XPToNextLevel - 0.01f); return; }
             while (CurrentXP >= XPToNextLevel)
             {
                 CurrentXP -= XPToNextLevel;

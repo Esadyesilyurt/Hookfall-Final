@@ -31,4 +31,4 @@ MonoBehaviour:
   signature: 1
   unlock: 1
   unlockTarget: 300
-  unlockText: Hold the watch for 5:00 in one run
+  unlockText: Survive 5:00 in one run

@@ -157,8 +157,12 @@ namespace Hookfall.World
         }
 
         /// <summary>The Warden touched a power-up: its effect now.</summary>
+        /// <summary>A power-up was touched (the tutorial waits for one).</summary>
+        public event System.Action<PowerUpKind> Used;
+
         public void Use(PowerUpKind kind, Vector3 at)
         {
+            Used?.Invoke(kind);
             var stats = player != null ? player.GetComponent<PlayerStats>() : null;
             switch (kind)
             {

@@ -382,7 +382,7 @@ namespace Hookfall.Tests
             object tutorial = UnityEngine.Object.FindAnyObjectByType(tutorialType);
             Component levelUp = GameObject.Find("Player").GetComponent(levelUpType);
             Func<string> step = () => tutorialType.GetField("step", flags).GetValue(tutorial).ToString();
-            for (int i = 0; i < 12 && step() != "Done"; i++)
+            for (int i = 0; i < 16 && step() != "Done"; i++)
             {
                 yield return new WaitForSecondsRealtime(0.9f);
                 yield return Grab($"tutorial_{i:00}_{step()}");

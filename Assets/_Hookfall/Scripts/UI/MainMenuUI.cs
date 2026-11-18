@@ -1,5 +1,5 @@
 // Hookfall - main menu (GDD 6, 9.1): the logo and the menu on the left over the live tower scene (Play, Leaderboard,
-// Settings, Credits, Quit, the best run), the character select (the roster on the left, the chosen character in full on
+// Settings, Quit, the best run; typing HEPSIAC opens every character and the codex, for tests and demos), the character select (the roster on the left, the chosen character in full on
 // the right) and the intro shown on the first Play of a session.
 // AI disclosure: written with Claude (Anthropic) on 2026-11-07; rebuilt on 2026-11-10 with the new skin and a roster
 // with a detail view. Prompts and changes are recorded in Docs/PromptLog.md.
@@ -22,11 +22,8 @@ namespace Hookfall.UI
             "When the fortress fell, the land broke apart, but the pieces never fell. The Heartstone holds them above an endless abyss.",
             "You are a Warden of the Order of the Tether. Guard the Heartstone for as long as you can."
         };
-        [SerializeField, TextArea(5, 12)] private string credits =
-            "Hookfall\nA solo project by Esad Yesilyurt\nGame Studio: AI in Game Development, Istanbul Kent University\n\n" +
-            "Made with Unity 6 (URP, Shader Graph, Cinemachine) and Blender.\n" +
-            "Code, models and writing assisted by Claude (Anthropic); see Docs/PromptLog.md.\n\n" +
-            "Sound and music: licensed files listed in Docs/Credits.md.";
+        [Tooltip("Typed on the main menu (test and demo builds): opens every character and the whole codex.")]
+        [SerializeField] private string unlockAllCode = "HEPSIAC";
 
         [Tooltip("The playable characters, set by the scene builder.")]
         [SerializeField] private CharacterDefinition[] characters = new CharacterDefinition[0];
@@ -35,7 +32,8 @@ namespace Hookfall.UI
 
         private static bool introShown;
         private GameObject select;
-        private GameObject main, settings, creditsPanel, intro, leaderboard, codex;
+        private GameObject main, settings, intro, leaderboard, codex;
+        private string typed = "";
 
         // Character select: the roster's tiles and the detail view of the one that is picked.
         private readonly List<Image> tileFrames = new List<Image>();
@@ -76,7 +74,7 @@ namespace Hookfall.UI
             logo.colorGradient = new VertexGradient(new Color(1f, 0.97f, 0.86f), new Color(1f, 0.97f, 0.86f), UITheme.Gold, new Color(0.95f, 0.55f, 0.25f));
             UIPop.Add(logo, 0f, 1.1f, new Vector2(-80f, 0f));
             TextMeshProUGUI tagline = UIFactory.Text(UIFactory.Rect(m, "Tagline", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(78f, -172f), new Vector2(900f, 36f), new Vector2(0f, 1f)),
-                "Hold the watch above the abyss", 26f, UITheme.Text, TextAlignmentOptions.Left, true);
+                "Swing above the abyss", 26f, UITheme.Text, TextAlignmentOptions.Left, true);
             tagline.characterSpacing = 8f;
             UIPop.Add(tagline, 0.15f, 1f, new Vector2(-60f, 0f));
 
@@ -88,15 +86,15 @@ namespace Hookfall.UI
             UIFactory.Icon(best.transform, UISkin.Icon("Trophy"), 56f);
             string record = RunRecord.HasRecord
                 ? Loc.F("<b>Best: stage {0} · {1}</b>\nLevel {2} · {3} kills", RunRecord.BestStage, RunRecord.FormatTime(RunRecord.BestTime), RunRecord.BestLevel, RunRecord.BestKills)
-                : "No watch held yet";
+                : "No run yet";
             UIFactory.Sized(UIFactory.Text(best.transform, "Text", record, 23f, UITheme.Gold, TextAlignmentOptions.Left), 380f, 74f);
             UIPop.Add(best, 0.3f, 0.9f, new Vector2(60f, 0f));
 
-            // Who keeps the watch: the name and school of the character on the tower, on the left at their height.
+            // The chosen character: the name and school of the one on the tower, on the left at their height.
             RectTransform who = UIFactory.Rect(m, "Watcher", new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(78f, -40f), new Vector2(700f, 190f), new Vector2(0f, 0.5f));
             UIFactory.Column(who, 6f, 0, TextAnchor.MiddleLeft);
-            TextMeshProUGUI watchLabel = UIFactory.Sized(UIFactory.Text(who, "Label", "ON WATCH", 20f, UITheme.TextMuted, TextAlignmentOptions.Left, true), -1f, 26f);
-            watchLabel.characterSpacing = 10f;
+            TextMeshProUGUI whoLabel = UIFactory.Sized(UIFactory.Text(who, "Label", "CHARACTER", 20f, UITheme.TextMuted, TextAlignmentOptions.Left, true), -1f, 26f);
+            whoLabel.characterSpacing = 10f;
             watcherName = UIFactory.Sized(UIFactory.Title(who, "Name", "", 60f, UITheme.Text, TextAlignmentOptions.Left), -1f, 72f);
             watcherSchool = UIFactory.Sized(UIFactory.Text(who, "School", "", 24f, UITheme.Text, TextAlignmentOptions.Left, true), -1f, 32f);
             watcherSchool.fontStyle = FontStyles.Bold;
@@ -109,25 +107,13 @@ namespace Hookfall.UI
             UIFactory.Button(menu, "Leaderboard", () => Show(leaderboard), 260f, 66f, null, UISkin.Icon("Leaderboard"));
             UIFactory.Button(menu, "Play", OnPlay, 380f, 92f, UITheme.ButtonPrimary, UISkin.Icon("Play"));
             UIFactory.Button(menu, "Settings", () => Show(settings), 220f, 66f, null, UISkin.Icon("Settings"));
-            UIFactory.Button(menu, "Credits", () => Show(creditsPanel), 220f, 66f, null, UISkin.Icon("Credits"));
             UIFactory.Button(menu, "Quit", Quit, 170f, 66f, UITheme.ButtonDanger, UISkin.Icon("Quit"));
             UIPop.Add(menu, 0.2f, 0.9f, new Vector2(0f, -50f));
-
-            TextMeshProUGUI foot = UIFactory.Text(UIFactory.Rect(m, "Foot", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 12f), new Vector2(900f, 26f), new Vector2(0.5f, 0f)),
-                "Esad Yesilyurt  ·  Istanbul Kent University", 18f, UITheme.TextMuted, TextAlignmentOptions.Center, true);
 
             settings = SettingsPanel.Build(c, () => Show(main));
             leaderboard = LeaderboardPanel.Build(c, () => Show(main));
             codex = CodexPanel.Build(c, () => Show(main), items);
             select = BuildSelect(c);
-
-            Image creditsImage = UIFactory.Panel(c, "Credits", new Vector2(980f, 640f), UITheme.Panel);
-            UIFactory.Column(creditsImage, 20f, 48, TextAnchor.UpperCenter);
-            UIFactory.Heading(creditsImage.transform, "CREDITS", 42f, UITheme.Player);
-            UIFactory.Sized(UIFactory.Text(creditsImage.transform, "Text", credits, 25f, UITheme.Text), -1f, 380f);
-            UIFactory.Button(UIFactory.ButtonBar(creditsImage.transform), "Back", () => Show(main), 320f, 62f, null, UISkin.Icon("Back"));
-            UIPop.Add(creditsImage, 0f, 0.85f);
-            creditsPanel = creditsImage.gameObject;
 
             Image introImage = UIFactory.Panel(c, "Intro", new Vector2(1200f, 700f), UITheme.Panel);
             UIFactory.Column(introImage, 20f, 56, TextAnchor.UpperCenter);
@@ -139,7 +125,7 @@ namespace Hookfall.UI
             }
             RectTransform introButtons = UIFactory.Item(introImage.transform, "Buttons", -1f, 74f);
             UIFactory.Row(introButtons, 24f, 0).childForceExpandHeight = false;
-            UIFactory.Button(introButtons, "Hold the watch", StartRun, 440f, 72f, UITheme.ButtonPrimary, UISkin.Icon("Play"));
+            UIFactory.Button(introButtons, "Begin", StartRun, 440f, 72f, UITheme.ButtonPrimary, UISkin.Icon("Play"));
             UIFactory.Button(introButtons, "Skip", StartRun, 220f, 72f);
             UIPop.Add(introImage, 0f, 0.9f);
             intro = introImage.gameObject;
@@ -155,8 +141,24 @@ namespace Hookfall.UI
             leaderboard.SetActive(panel == leaderboard);
             codex.SetActive(panel == codex);
             select.SetActive(panel == select);
-            creditsPanel.SetActive(panel == creditsPanel);
             intro.SetActive(panel == intro);
+        }
+
+        // ---------------------------------------------------------------- the menu's test code (2026-11-18)
+
+        private void OnEnable() { if (UnityEngine.InputSystem.Keyboard.current != null) UnityEngine.InputSystem.Keyboard.current.onTextInput += OnText; }
+        private void OnDisable() { if (UnityEngine.InputSystem.Keyboard.current != null) UnityEngine.InputSystem.Keyboard.current.onTextInput -= OnText; }
+
+        private void OnText(char c)
+        {
+            if (!char.IsLetter(c)) return;
+            typed = (typed + char.ToUpperInvariant(c)).Substring(Mathf.Max(0, typed.Length + 1 - 16));
+            if (!typed.EndsWith(unlockAllCode)) return;
+            typed = "";
+            CharacterRoster.UnlockAll();
+            CodexPanel.RevealAll(items);
+            Debug.Log("[Hookfall] " + Loc.T("All characters and the codex unlocked"));
+            SceneManager.LoadScene(GameManager.MenuScene);   // the roster and the codex rebuild open
         }
 
         private void OnPlay() => Show(characters.Length > 0 ? select : intro);
@@ -193,7 +195,7 @@ namespace Hookfall.UI
             RectTransform buttons = UIFactory.Item(image.transform, "Buttons", -1f, 72f);
             UIFactory.Row(buttons, 24f, 0).childForceExpandHeight = false;
             UIFactory.Button(buttons, "Back", () => Show(main), 300f, 68f, null, UISkin.Icon("Back"));
-            startButton = UIFactory.Button(buttons, "Hold the watch", () => Choose(picked), 460f, 68f, UITheme.ButtonPrimary, UISkin.Icon("Play"));
+            startButton = UIFactory.Button(buttons, "Begin", () => Choose(picked), 460f, 68f, UITheme.ButtonPrimary, UISkin.Icon("Play"));
             UIPop.Add(image, 0f, 0.85f);
 
             // Open on the character played last (or the first one).

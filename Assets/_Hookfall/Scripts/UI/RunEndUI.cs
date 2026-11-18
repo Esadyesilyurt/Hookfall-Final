@@ -38,7 +38,7 @@ namespace Hookfall.UI
             panel = (RectTransform)image.transform;
             VerticalLayoutGroup column = UIFactory.Column(image, 10f, 44, TextAnchor.UpperCenter);
             column.padding = new RectOffset(54, 54, 44, 40);
-            UIFactory.Heading(panel, "THE WATCH ENDS", 46f, UITheme.Player);
+            UIFactory.Heading(panel, "THE RUN ENDS", 46f, UITheme.Player);
             reason = UIFactory.Sized(UIFactory.Text(panel, "Reason", "", 23f, UITheme.TextMuted), -1f, 28f);
             time = UIFactory.Sized(UIFactory.Title(panel, "Time", "00:00", 104f, UITheme.Text, TextAlignmentOptions.Center, false, true), -1f, 112f);
             time.characterSpacing = 8f;

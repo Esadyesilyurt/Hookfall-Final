@@ -28,16 +28,35 @@ namespace Hookfall.UI
             UIFactory.Toggle(panel.transform, "Speed effects", GameSettings.SpeedEffects, v => GameSettings.SpeedEffects = v, UISkin.Icon("FlightSpeed"));
             UIFactory.Toggle(panel.transform, "Full screen", Screen.fullScreen, v => Screen.fullScreen = v, UISkin.Icon("Screen"));
 
+            // Resolution (2026-11-18): a click opens every resolution at once and a click on one picks it; stepping
+            // through them with arrows made the one wanted hard to reach.
+            RectTransform resolutionRow = UIFactory.SettingRow(panel.transform, "Resolution", UISkin.Icon("Screen"));
+            Button current = UIFactory.Button(resolutionRow, $"{Screen.width} × {Screen.height}", null, 346f, 44f);
+            TextMeshProUGUI currentText = current.GetComponentInChildren<TextMeshProUGUI>();
+            Image list = UIFactory.Panel(panel.transform, "Resolutions", new Vector2(800f, 640f), UITheme.Panel);
+            (list.GetComponent<LayoutElement>() ?? list.gameObject.AddComponent<LayoutElement>()).ignoreLayout = true;
+            var grid = list.gameObject.AddComponent<GridLayoutGroup>();
+            grid.padding = new RectOffset(30, 30, 30, 30);
+            grid.cellSize = new Vector2(236f, 48f);
+            grid.spacing = new Vector2(12f, 10f);
+            grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            grid.constraintCount = 3;
+            grid.childAlignment = TextAnchor.UpperCenter;
             List<Resolution> resolutions = UniqueResolutions();
-            int index = resolutions.FindIndex(r => r.width == Screen.width && r.height == Screen.height);
-            TextMeshProUGUI resolution = null;
-            resolution = UIFactory.Cycler(panel.transform, "Resolution", $"{Screen.width} × {Screen.height}", step =>
+            // shortcut: only the 30 largest fit the list without scrolling; add a ScrollRect if a monitor offers more that matter.
+            for (int i = Mathf.Max(0, resolutions.Count - 30); i < resolutions.Count; i++)
             {
-                if (resolutions.Count == 0) return;
-                index = ((index < 0 ? 0 : index) + step + resolutions.Count) % resolutions.Count;
-                GameSettings.SetResolution(resolutions[index]);
-                resolution.text = $"{resolutions[index].width} × {resolutions[index].height}";
-            }, UISkin.Icon("Screen"));
+                Resolution r = resolutions[i];
+                UIFactory.Button(list.transform, $"{r.width} × {r.height}", () =>
+                {
+                    GameSettings.SetResolution(r);
+                    currentText.text = $"{r.width} × {r.height}";
+                    list.gameObject.SetActive(false);
+                }, 236f, 48f, r.width == Screen.width && r.height == Screen.height ? UITheme.ButtonPrimary : (Color?)null);
+            }
+            UIFactory.Button(list.transform, "Back", () => list.gameObject.SetActive(false), 236f, 48f, null, UISkin.Icon("Back"));
+            list.gameObject.SetActive(false);
+            current.onClick.AddListener(() => { list.gameObject.SetActive(!list.gameObject.activeSelf); list.transform.SetAsLastSibling(); });
 
             // Language: the menu rebuilds at once; in a run, screens built from now on use it.
             TextMeshProUGUI language = null;

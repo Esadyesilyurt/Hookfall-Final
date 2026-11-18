@@ -1666,8 +1666,9 @@ namespace Hookfall.Tests
         }
 
         /// <summary>2026-11-17: the tutorial played as a player would, never skipped: each step is done by its own move (hook the
-        /// marked island, hang on till it breaks, fly, kill in the air, air jump, land, pick a card, open the chest, right
-        /// click, call the boss at the altar) and has to move on within its time. At the end the tutorial counts as seen, and a
+        /// marked island, hang on till it breaks, fly, climb the rope, steer, kill in the air, air jump, land, touch a
+        /// power-up, pick a card, open the chest, right click, find the altars; 2026-11-18) and has to move on within its time;
+        /// no level-up comes before its step and no boss fight starts. At the end the tutorial counts as seen, and a
         /// fall can kill again.</summary>
         [UnityTest, Timeout(300000)]
         public IEnumerator TutorialPlaysThroughWithoutSkipping()
@@ -1741,17 +1742,9 @@ namespace Hookfall.Tests
             yield return Play("Hook", 6f, () => { if (!(bool)hookType.GetProperty("IsOut").GetValue(hook)) throwAt((Vector3)islandType.GetProperty("Top").GetValue(target), false); }, null, true);
             // Hang on until it cracks and breaks.
             yield return Play("Crack", 12f, null, null, false);
-            // Let go and fly. Back on the tower after the break, hook the island the marker shows and let go of it.
-            yield return Play("Fly", 8f, () =>
+            // Standing (hooked or not): step off the edge towards the marked island (where W and Space take a player).
+            Action stepOff = () =>
             {
-                bool grounded = !(bool)controllerType.GetProperty("IsAirborne").GetValue(controller);
-                var marked = (Component)tutorialType.GetField("target", flags).GetValue(tutorial);
-                bool attached = (bool)hookType.GetProperty("IsAttached").GetValue(hook);
-                if (attached && !grounded) hookType.GetMethod("Release").Invoke(hook, null);   // let go in the air
-                else if (!attached && grounded && marked != null && !(bool)hookType.GetProperty("IsOut").GetValue(hook)) throwAt((Vector3)islandType.GetProperty("Top").GetValue(marked), false);
-            }, () =>
-            {
-                // Standing (hooked or not): step off the edge towards the island (where W and Space take a player).
                 var marked = (Component)tutorialType.GetField("target", flags).GetValue(tutorial);
                 if (marked == null || (bool)controllerType.GetProperty("IsAirborne").GetValue(controller)) return;
                 Vector3 away = (Vector3)islandType.GetProperty("Top").GetValue(marked) - player.transform.position;
@@ -1763,7 +1756,35 @@ namespace Hookfall.Tests
                     Teleport(player, spot + away.normalized);
                     break;
                 }
-            }, true);
+            };
+            // Let go and fly. Back on the tower after the break, hook the island the marker shows and let go of it.
+            yield return Play("Fly", 8f, () =>
+            {
+                bool grounded = !(bool)controllerType.GetProperty("IsAirborne").GetValue(controller);
+                var marked = (Component)tutorialType.GetField("target", flags).GetValue(tutorial);
+                bool attached = (bool)hookType.GetProperty("IsAttached").GetValue(hook);
+                if (attached && !grounded) hookType.GetMethod("Release").Invoke(hook, null);   // let go in the air
+                else if (!attached && grounded && marked != null && !(bool)hookType.GetProperty("IsOut").GetValue(hook)) throwAt((Vector3)islandType.GetProperty("Top").GetValue(marked), false);
+            }, stepOff, true);
+            // Hook the marked island and climb the rope (what W does: the rope gets shorter).
+            yield return Play("Rope", 10f, () =>
+            {
+                var marked = (Component)tutorialType.GetField("target", flags).GetValue(tutorial);
+                if ((bool)hookType.GetProperty("IsAttached").GetValue(hook))
+                {
+                    var joint = (SpringJoint)hookType.GetField("joint", flags).GetValue(hook);
+                    joint.maxDistance = Mathf.Max(2f, joint.maxDistance - 4f);
+                }
+                else if (marked != null && !(bool)hookType.GetProperty("IsOut").GetValue(hook)) throwAt((Vector3)islandType.GetProperty("Top").GetValue(marked), false);
+            }, stepOff, true);
+            hookType.GetMethod("Release").Invoke(hook, null);
+            // Steer with A/D in the air.
+            yield return Play("Steer", 6f, null, () =>
+            {
+                if (!(bool)controllerType.GetProperty("IsAirborne").GetValue(controller)) Teleport(player, start + Vector3.up * 25f);
+                controllerType.GetField("moveInput", flags).SetValue(controller, Vector2.right);
+            }, false);
+            controllerType.GetField("moveInput", flags).SetValue(controller, Vector2.zero);
             // Stay up in the air where the bats are: the weapons fire.
             Vector3 hold = player.transform.position.y < start.y - 60f ? start + Vector3.up * 12f : player.transform.position;
             yield return Play("Weapons", 40f, null, () =>
@@ -1773,6 +1794,8 @@ namespace Hookfall.Tests
                 body.linearVelocity = Vector3.zero;
                 closeModals();
             }, false);
+            Type xpType = Type.GetType("Hookfall.Progression.XPSystem, Assembly-CSharp");
+            Assert.AreEqual(1, (int)xpType.GetProperty("Level").GetValue(player.GetComponent(xpType)), $"No level-up should come before the level-up step (step {step()}, hold {xpType.GetProperty("HoldBelowLevel").GetValue(player.GetComponent(xpType))}, {took})");
             // A double jump in the air.
             yield return Play("AirMoves", 4f, () =>
             {
@@ -1781,6 +1804,13 @@ namespace Hookfall.Tests
             }, closeModals, true);
             // Back on the tower top.
             yield return Play("Land", 6f, () => Teleport(player, start + Vector3.up * 0.5f), closeModals, false);
+            Assert.AreEqual(1, (int)xpType.GetProperty("Level").GetValue(player.GetComponent(xpType)), $"No level-up should come before the level-up step (step {step()}, hold {xpType.GetProperty("HoldBelowLevel").GetValue(player.GetComponent(xpType))}, {took})");
+            // Fly to the power-up the tutorial puts in the air and touch it.
+            yield return Play("PowerUp", 6f, null, () =>
+            {
+                var power = (Component)tutorialType.GetField("power", flags).GetValue(tutorial);
+                if (power != null) Teleport(player, power.transform.position);
+            }, false);
             // The level-up the tutorial gives: the first card.
             yield return Play("LevelUp", 4f, null, () => { if (Time.timeScale == 0f) levelUpType.GetMethod("Pick").Invoke(levelUp, new object[] { 0 }); }, false);
             // Walk up to a chest and open it (what E does), then take the first item.
@@ -1808,18 +1838,22 @@ namespace Hookfall.Tests
                     if (d > 12f && d < range * 0.8f && island.GetType().GetProperty("Kind").GetValue(island).ToString() != "Tower") { throwAt(top, true); break; }
                 }
             }, closeModals, true);
-            // Go to the boss altar on the tower top and call the boss (what E does there).
-            object stage = stageType.GetProperty("Instance").GetValue(null);
-            yield return Play("Boss", 8f, () =>
+            // Go to the nearest mini boss altar, then to the boss altar on the tower top: shown, not fought.
+            object altars = altarsType.GetProperty("Instance").GetValue(null);
+            yield return Play("MiniBoss", 6f, () =>
+            {
+                foreach (Transform altar in (IEnumerable)altarsType.GetProperty("MiniAltars").GetValue(altars))
+                    if (altar != null) { Teleport(player, altar.position + Vector3.right * 2f + Vector3.up); break; }
+            }, closeModals, false);
+            yield return Play("Boss", 6f, () =>
             {
                 Vector3? altar = (Vector3?)altarsType.GetProperty("BossAltar").GetValue(null);
                 Assert.IsNotNull(altar, "No boss altar to point at");
                 Teleport(player, altar.Value + Vector3.right * 2f);
-                Assert.IsTrue((bool)stageType.GetProperty("BossReady").GetValue(stage), "The tutorial's gold did not make the boss ready");
-                stageType.GetMethod("SummonBoss").Invoke(stage, null);
             }, closeModals, false);
-            // The boss's entrance and the first part of the fight: the tutorial talks, then lets go.
-            yield return Play("Fight", 90f, null, closeModals, false);
+            object stage = stageType.GetProperty("Instance").GetValue(null);
+            Assert.IsNull(stageType.GetProperty("Boss").GetValue(stage), "The tutorial should not start a boss fight");
+            yield return Play("Tip", 10f, null, closeModals, false);
             yield return Play("End", 15f, null, closeModals, false);
             TestContext.WriteLine("tutorial played through: " + took);
 

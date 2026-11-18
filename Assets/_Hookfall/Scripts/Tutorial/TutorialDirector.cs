@@ -1,8 +1,9 @@
-// Hookfall - the tutorial (2026-11-15): a guided run started from the main menu, made to show the game to someone
-// watching. One short line at a time (with its keys), a glow round the part of the HUD it talks about, and a marker on
-// the place it points at. Each step waits for the player to do the thing, and Enter skips it. The Warden cannot die
-// here (health tops up, a fall brings him back to the tower), the horde waits until the weapons have been shown, and
-// the run counts for no record. After the last line the run simply goes on.
+// Hookfall - the tutorial (2026-11-15): the guided first run. One short line at a time (with its keys), a glow round
+// the part of the HUD it talks about, and a marker on the place it points at. Each step waits for the player to do the
+// thing, and Enter skips it. The Warden cannot die here (health tops up, a fall brings him back to the tower), the horde
+// waits until the weapons have been shown, XP never reaches a level-up before the level-up step, and the run counts for
+// no record. 2026-11-18: the rope (W/S), steering in the air (A/D), power-ups and the mini boss altars are shown, any
+// island that breaks under the hook ends the crack step, and the boss altar is only pointed at: no boss fight.
 // AI disclosure: written with Claude (Anthropic) on 2026-11-15. Prompts and changes are recorded in Docs/PromptLog.md.
 using Hookfall.Audio;
 using Hookfall.Core;
@@ -27,27 +28,39 @@ namespace Hookfall.Tutorial
         [Tooltip("Bats sent at the Warden when the weapons are shown, and the kills that step waits for.")]
         [SerializeField] private int firstBats = 10;
         [SerializeField] private int killsToShow = 6;
-        [Tooltip("Seconds the boss fight is talked about before the tutorial lets the run go on.")]
-        [SerializeField] private float bossTalkTime = 25f;
+        [Tooltip("Metres the rope has to be climbed or let out on the rope step.")]
+        [SerializeField] private float ropeChange = 3f;
+        [Tooltip("Seconds of steering in the air the steer step waits for.")]
+        [SerializeField] private float steerTime = 0.6f;
+        [Tooltip("How close to an altar counts as having found it.")]
+        [SerializeField] private float altarReach = 12f;
+        [Tooltip("Seconds an altar step points before it lets the run go on without the player going there.")]
+        [SerializeField] private float altarTime = 14f;
+        [SerializeField] private float tipTime = 5f;
         [SerializeField] private float lastWordTime = 4f;
 
-        private enum Step { Hook, Crack, Fly, Weapons, AirMoves, Land, LevelUp, Chest, RightClick, Boss, Fight, End, Done }
+        private enum Step { Hook, Crack, Fly, Rope, Steer, Weapons, AirMoves, Land, PowerUp, LevelUp, Chest, RightClick, MiniBoss, Boss, Tip, End, Done }
 
         // Per step: the keys shown, the line (English source text), the HUD element that glows.
         private static readonly string[][] Keys =
         {
-            new[] { "LMB" }, new[] { "LMB" }, new[] { "LMB" }, new string[0], new[] { "Space", "Shift" }, new string[0], new[] { "1", "2", "3" },
-            new[] { "E" }, new[] { "RMB" }, new[] { "E" }, new string[0], new string[0],
+            new[] { "LMB" }, new[] { "LMB" }, new[] { "LMB" }, new[] { "W", "S" }, new[] { "A", "D" }, new string[0],
+            new[] { "Space", "Shift" }, new string[0], new string[0], new[] { "1", "2", "3" }, new[] { "E" }, new[] { "RMB" },
+            new[] { "E" }, new[] { "E" }, new string[0], new string[0],
         };
         private static readonly string[] Lines =
         {
-            "Hold to hook an island", "Hang on too long and the island cracks", "Let go: you fly", "Weapons fire only in the air", "Double jump · dash",
-            "On islands you are safe, but unarmed", "Pick an upgrade", "Gold opens chests", "{0}: your own power",
-            "Gold earned: call the boss at the tower", "Hit and run: stay in the air", "Climb as high as you can",
+            "Hold to hook an island", "Hang on too long and the island cracks", "Let go: you fly",
+            "On the rope: W climbs, S lets it out", "A and D steer you in the air", "Weapons fire only in the air",
+            "Double jump · dash", "Islands refill Space and Shift, but enemies reach you there",
+            "Power-ups float in the air: touch one to use it", "Level up: pick one of three upgrades",
+            "Gold opens chests: stand by one and press E", "{0}: your own power",
+            "Altars at the edge call a mini boss for gold", "Earn the stage's gold, then call the boss here",
+            "Hit and run: stay in the air", "Survive as long as you can",
         };
         private static readonly string[] Glows =
         {
-            null, null, null, "Attack Pill", "Abilities", "Attack Pill", null, null, "Zip", "Boss Meter", null, null,
+            null, null, null, null, null, null, "Abilities", "Abilities", null, null, null, "Zip", null, "Boss Meter", null, null,
         };
 
         /// <summary>Set to 1 in PlayerPrefs once the last line has been reached (or skipped to): later runs are normal ones.</summary>
@@ -65,15 +78,17 @@ namespace Hookfall.Tutorial
         private LevelUpSystem levelUp;
         private EnemyDirector enemies;
         private ChestSpawner chests;
+        private PowerUpSpawner powerUps;
         private AudioManager sound;
         private Transform hud;
         private Vector3 start;
 
         private Step step;
-        private float timer, pop;
+        private float timer, pop, ropeAtStart;
         private int killsAtStart;
         private bool done;
         private Island target;
+        private PowerUp power;
         private GameObject beam;
 
         private GameObject root;
@@ -104,17 +119,20 @@ namespace Hookfall.Tutorial
             levelUp = player.GetComponent<LevelUpSystem>();
             enemies = FindAnyObjectByType<EnemyDirector>();
             chests = FindAnyObjectByType<ChestSpawner>();
+            powerUps = PowerUpSpawner.Instance;
             sound = FindAnyObjectByType<AudioManager>();
             var hudComponent = FindAnyObjectByType<HUD>();
             hud = hudComponent != null ? hudComponent.transform : null;
             start = player.transform.position;
             stats.SetAbyssKillHeight(-100000f);   // a fall brings the Warden back instead (KeepSafe)
+            xp.HoldBelowLevel = true;             // no level-up screen before the level-up step
             if (enemies != null) enemies.Paused = true;
             player.AirJumped += OnAirMove;
             player.Dashed += OnAirMove;
             levelUp.Picked += OnPicked;
             levelUp.Skipped += OnSkipped;
             if (chests != null) chests.ChestOpened += OnChest;
+            if (powerUps != null) powerUps.Used += OnPowerUp;
             BuildUI();
             Enter(Step.Hook);
         }
@@ -126,12 +144,15 @@ namespace Hookfall.Tutorial
             player.Dashed -= OnAirMove;
             if (levelUp != null) { levelUp.Picked -= OnPicked; levelUp.Skipped -= OnSkipped; }
             if (chests != null) chests.ChestOpened -= OnChest;
+            if (powerUps != null) powerUps.Used -= OnPowerUp;
+            if (xp != null) xp.HoldBelowLevel = false;
         }
 
         private void OnAirMove() { if (step == Step.AirMoves) done = true; }
         private void OnPicked(LevelUpOption option) { if (step == Step.LevelUp) done = true; }
         private void OnSkipped() { if (step == Step.LevelUp) done = true; }
         private void OnChest(Vector3 position, Hookfall.Combat.Rarity rarity) { if (step == Step.Chest) done = true; }
+        private void OnPowerUp(PowerUpKind kind) { if (step == Step.PowerUp) done = true; }
 
         // ---------------------------------------------------------------- the steps
 
@@ -140,8 +161,10 @@ namespace Hookfall.Tutorial
             step = next;
             timer = 0f;
             done = false;
+            ropeAtStart = 0f;
             HUD.TutorialMarker = null;
             if (beam != null) Destroy(beam);
+            if (step > Step.LevelUp) xp.HoldBelowLevel = false;   // skipped past the level-up step with Enter
             int i = (int)step;
             if (step == Step.Done)
             {
@@ -150,6 +173,7 @@ namespace Hookfall.Tutorial
                 // From here it is a real run: the Warden can die again, and the next run starts without the tutorial.
                 IslandGenerator islands = FindAnyObjectByType<IslandGenerator>();
                 stats.SetAbyssKillHeight(islands != null ? islands.AbyssKillHeight : -70f);
+                if (enemies != null) enemies.Paused = false;
                 PlayerPrefs.SetInt(DoneKey, 1);
                 PlayerPrefs.Save();
                 return;
@@ -174,7 +198,11 @@ namespace Hookfall.Tutorial
                 case Step.AirMoves:
                     if (enemies != null) enemies.Paused = false;   // the horde comes now
                     break;
+                case Step.PowerUp:
+                    SpawnPowerUp();
+                    break;
                 case Step.LevelUp:
+                    xp.HoldBelowLevel = false;
                     xp.AddXP(xp.XPToNextLevel - xp.CurrentXP + 0.5f);
                     break;
                 case Step.Chest:
@@ -184,9 +212,8 @@ namespace Hookfall.Tutorial
                         wallet.Add(chests.CurrentCost);
                     }
                     break;
-                case Step.Boss:
-                    StageDirector stage = StageDirector.Instance;
-                    if (stage != null) wallet.Add(Mathf.Max(0, stage.GoldTarget - stage.GoldProgress) + 5);
+                case Step.MiniBoss:
+                    if (Altars.Instance != null) wallet.Add(Altars.Instance.MiniCost);
                     break;
             }
         }
@@ -234,9 +261,10 @@ namespace Hookfall.Tutorial
                     }
                     break;
                 case Step.Crack:
-                    // The island being held cracks and breaks; the hook lets go on its own (Island).
+                    // Whichever island is held cracks and breaks; the hook lets go on its own (Island).
+                    if (hook.HeldIsland != null) target = hook.HeldIsland;
                     if (target != null) HUD.TutorialMarker = target.Top;
-                    if (target != null && target.Broken) Next();
+                    if (AnyBroken()) Next();
                     break;
                 case Step.Fly:
                     // The swing often ends back on the tower when the island breaks: then point at a whole island to hook.
@@ -245,6 +273,23 @@ namespace Hookfall.Tutorial
                     HUD.TutorialMarker = standing && target != null ? target.Top : (Vector3?)null;
                     timer = player.IsAirborne && !hook.IsOut ? timer + dt : 0f;
                     if (timer >= 1f) Next();
+                    break;
+                case Step.Rope:
+                    // Hooked: climb or let out a few metres of rope. Not hooked: point at an island to hook.
+                    if (!hook.IsAttached)
+                    {
+                        ropeAtStart = 0f;
+                        if (target == null || target.Broken) target = FirstIsland(player.transform.position);
+                        HUD.TutorialMarker = target != null ? target.Top : (Vector3?)null;
+                        break;
+                    }
+                    HUD.TutorialMarker = null;
+                    if (ropeAtStart <= 0f) ropeAtStart = hook.RopeLength;
+                    if (Mathf.Abs(hook.RopeLength - ropeAtStart) >= ropeChange) Next();
+                    break;
+                case Step.Steer:
+                    if (player.IsAirborne && Mathf.Abs(player.MoveInput.x) > 0.5f) timer += dt;
+                    if (timer >= steerTime) Next();
                     break;
                 case Step.Weapons:
                     if (gm != null && gm.Kills - killsAtStart >= killsToShow) Next();
@@ -255,6 +300,11 @@ namespace Hookfall.Tutorial
                 case Step.Land:
                     timer = player.IsAirborne ? 0f : timer + dt;
                     if (timer >= 1.2f) Next();
+                    break;
+                case Step.PowerUp:
+                    if (done) { Next(); break; }
+                    if (power == null) SpawnPowerUp();   // it timed out untouched: another one
+                    if (power != null) HUD.TutorialMarker = power.transform.position + Vector3.up;
                     break;
                 case Step.LevelUp:
                     if (done && state == RunState.Playing) Next();
@@ -267,13 +317,22 @@ namespace Hookfall.Tutorial
                     SignatureAbility ability = SignatureAbility.Current;
                     if (ability != null ? ability.Charges < ability.MaxCharges : hook.IsZipping) Next();
                     break;
+                case Step.MiniBoss:
+                    Vector3? altar = NearestMiniAltar();
+                    HUD.TutorialMarker = altar;
+                    timer += dt;
+                    bool called = Altars.Instance != null && Altars.Instance.MiniBoss != null;
+                    if (called || timer >= altarTime || (altar.HasValue && Vector3.Distance(altar.Value, player.transform.position) <= altarReach)) Next();
+                    break;
                 case Step.Boss:
                     HUD.TutorialMarker = Altars.BossAltar;
-                    if (StageDirector.Instance == null || StageDirector.Instance.Boss != null) Next();
-                    break;
-                case Step.Fight:
                     timer += dt;
-                    if (timer >= bossTalkTime || StageDirector.Instance == null || StageDirector.Instance.Boss == null) Next();
+                    bool there = Altars.BossAltar.HasValue && Vector3.Distance(Altars.BossAltar.Value, player.transform.position) <= altarReach;
+                    if (there || timer >= altarTime) Next();
+                    break;
+                case Step.Tip:
+                    timer += dt;
+                    if (timer >= tipTime) Next();
                     break;
                 case Step.End:
                     timer += dt;
@@ -282,7 +341,7 @@ namespace Hookfall.Tutorial
             }
         }
 
-        /// <summary>The tutorial is for watching: the Warden is kept alive, and a fall brings him back to the tower.</summary>
+        /// <summary>The tutorial is for learning: the Warden is kept alive, and a fall brings him back to the tower.</summary>
         private void KeepSafe()
         {
             if (stats.CurrentHealth < stats.MaxHealth * 0.3f) stats.Heal(stats.MaxHealth);
@@ -291,6 +350,22 @@ namespace Hookfall.Tutorial
             player.Body.position = start;
             player.transform.position = start;
             player.Body.linearVelocity = Vector3.zero;
+        }
+
+        private static bool AnyBroken()
+        {
+            foreach (Island island in Island.All) if (island.Broken) return true;
+            return false;
+        }
+
+        /// <summary>A power-up in the open air ahead of the Warden, a short flight away.</summary>
+        private void SpawnPowerUp()
+        {
+            if (powerUps == null) return;
+            Vector3 ahead = Camera.main != null ? Camera.main.transform.forward : player.transform.forward;
+            ahead.y = 0f;
+            if (ahead.sqrMagnitude < 0.01f) ahead = Vector3.forward;
+            power = powerUps.SpawnAt(player.transform.position + ahead.normalized * 12f + Vector3.up * 4f, PowerUpKind.HealingDew);
         }
 
         /// <summary>An island to hook from a place: an inner island about 30 m off, within the hook's reach, not broken.</summary>
@@ -319,6 +394,20 @@ namespace Hookfall.Tutorial
                 if (chest == null) continue;
                 float d = (chest.transform.position - player.transform.position).sqrMagnitude;
                 if (d < bestDistance) { bestDistance = d; best = chest.transform.position + Vector3.up * 2f; }
+            }
+            return best;
+        }
+
+        private Vector3? NearestMiniAltar()
+        {
+            if (Altars.Instance == null) return null;
+            Vector3? best = null;
+            float bestDistance = float.MaxValue;
+            foreach (Transform altar in Altars.Instance.MiniAltars)
+            {
+                if (altar == null) continue;
+                float d = (altar.position - player.transform.position).sqrMagnitude;
+                if (d < bestDistance) { bestDistance = d; best = altar.position + Vector3.up * 3f; }
             }
             return best;
         }

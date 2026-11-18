@@ -15,6 +15,14 @@ namespace Hookfall.UI
     {
         private static readonly string[] TabNames = { "ENEMIES", "ITEMS", "SCHOOLS" };
 
+        /// <summary>The main menu's test code: every enemy and item counted as seen.</summary>
+        public static void RevealAll(ItemBase[] items)
+        {
+            foreach ((string type, string name, string lore) in Enemies) if (Codex.Kills(type) == 0) Codex.AddKill(type);
+            foreach (ItemBase item in items) if (item != null) Codex.MarkItem(item.name);
+            Codex.Save();
+        }
+
         // The class of the enemy (what Codex counts kills by), its name, and what to know about it.
         private static readonly (string type, string name, string lore)[] Enemies =
         {
