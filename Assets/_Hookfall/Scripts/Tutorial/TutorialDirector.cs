@@ -301,8 +301,8 @@ namespace Hookfall.Tutorial
                     if (done) Next();
                     break;
                 case Step.Land:
-                    timer = player.IsAirborne ? 0f : timer + dt;
-                    if (timer >= 1.2f) Next();
+                    if (!player.IsAirborne) timer += dt;   // added up, not reset by a hop: bumps used to restart it
+                    if (timer >= 0.5f) Next();
                     break;
                 case Step.PowerUp:
                     if (done) { Next(); break; }
