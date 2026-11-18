@@ -91,6 +91,8 @@ namespace Hookfall.Player
         private float bossHold;
 
         public bool IsAttached => joint != null;
+        /// <summary>The rope's length while attached (W shortens it, S lets it out), 0 otherwise.</summary>
+        public float RopeLength => joint != null ? joint.maxDistance : 0f;
         /// <summary>The island the rope holds now, or null.</summary>
         public Island HeldIsland => joint != null ? anchorIsland : null;
         public bool IsZipping { get; private set; }

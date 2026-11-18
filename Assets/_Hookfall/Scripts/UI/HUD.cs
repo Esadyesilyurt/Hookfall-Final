@@ -2,7 +2,7 @@
 //   top edge      XP bar; top left the Warden's portrait with the level, health with a damage trail, shield and revive;
 //   top centre    watch time, the stage and its boss meter (gold), the boss's health while it fights, announcements;
 //   top right     gold and kills, the build's schools and duos (HudBuild);
-//   centre        crosshair with the Zip ring, the ATTACKS ON/OFF pill, the interact prompt, the charge bar,
+//   centre        crosshair with the Zip ring, the interact prompt, the charge bar,
 //                 red wedges towards whatever hit the Warden (HudDamageRing);
 //   bottom        item and passive slots (left), jump, dash and Zip with their keys (centre), key hints (right);
 //   world         badges for chests, the tower cache and the objective, on the screen edge when out of view (HudMarkers).
@@ -86,9 +86,9 @@ namespace Hookfall.UI
         private HudFlow flow;
 
         private UIBar xpBar, healthBar, bossGoldBar, bossBar, chargeBar;
-        private Image portrait, xpGlow, crosshair, zipRing, attackBack;
-        private RectTransform levelBadge, attackRect, promptRow, statusRow, bossBlock, bossMeter;
-        private TextMeshProUGUI levelText, healthText, timeText, goldText, killsText, attackText, promptText, stormText, announce;
+        private Image portrait, xpGlow, crosshair, zipRing;
+        private RectTransform levelBadge, promptRow, statusRow, bossBlock, bossMeter;
+        private TextMeshProUGUI levelText, healthText, timeText, goldText, killsText, promptText, stormText, announce;
         private TextMeshProUGUI stageText, bossGoldText, bossNameText, shieldText, reviveText;
         private GameObject shieldChip, reviveChip, promptKey;
         private readonly Image[] zipPips = new Image[3];
@@ -107,8 +107,7 @@ namespace Hookfall.UI
         private readonly List<Image> jumpPips = new List<Image>(), dashPips = new List<Image>();
 
         private int shownLevel = 1, shownGold = -1, shownKills = -1;
-        private float levelFlash, attackPulse, goldPunch, killsPunch;
-        private bool lastAttacks;
+        private float levelFlash, goldPunch, killsPunch;
         private bool duoHooked;
 
         private void Awake()
@@ -290,12 +289,7 @@ namespace Hookfall.UI
                 RectTransform pip = UIFactory.Centre(c, "Zip Charge", new Vector2((i - 1) * 15f, -62f), new Vector2(11f, 11f));
                 zipPips[i] = UIFactory.Image(pip, UITheme.Player, UISkin.Pip);
             }
-            attackRect = UIFactory.Centre(c, "Attack Pill", new Vector2(0f, -98f), new Vector2(206f, 34f));
-            attackBack = UIFactory.Image(attackRect, UITheme.PanelDeep, UISkin.Pill);
-            attackText = UIFactory.Text(attackRect, "Label", "ATTACKS OFF", 18f, UITheme.TextMuted);   // a child: the pill already has an Image
-            UIFactory.Stretch((RectTransform)attackText.transform);
-            attackText.fontStyle = FontStyles.Bold;
-            attackText.characterSpacing = 4f;
+            // No "attacks on/off" pill under the crosshair since 2026-11-18: it covered the middle of the screen.
 
             promptRow = UIFactory.Centre(c, "Prompt", new Vector2(0f, -164f), new Vector2(760f, 50f));
             UIFactory.Row(promptRow, 14f, 0);
@@ -422,7 +416,6 @@ namespace Hookfall.UI
             killsText.transform.localScale = Vector3.one * (1f + killsPunch * 0.16f);
 
             DrawCrosshair(dt);
-            DrawAttackPill(dt);
             DrawAbilities();
 
             bool prompt = !string.IsNullOrEmpty(InteractPrompt);
@@ -490,17 +483,6 @@ namespace Hookfall.UI
                 zipPips[i].gameObject.SetActive(hook.ZipMaxCharges > 1 && i < hook.ZipMaxCharges);
                 zipPips[i].color = i < hook.ZipCharges ? UITheme.Player : new Color(1f, 1f, 1f, 0.25f);
             }
-        }
-
-        private void DrawAttackPill(float dt)
-        {
-            bool attacks = combat != null && combat.AttacksActive;
-            if (attacks != lastAttacks) { attackPulse = 1f; lastAttacks = attacks; }
-            attackPulse = Mathf.MoveTowards(attackPulse, 0f, dt * 4f);
-            attackRect.localScale = Vector3.one * (1f + attackPulse * 0.18f);
-            attackText.text = Loc.T(attacks ? "ATTACKS ON" : "ATTACKS OFF");
-            attackText.color = attacks ? UITheme.TextDark : UITheme.TextMuted;
-            attackBack.color = attacks ? UITheme.Player : UITheme.PanelDeep;
         }
 
         private void DrawAbilities()

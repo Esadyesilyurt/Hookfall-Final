@@ -13,6 +13,10 @@ namespace Hookfall.Player
         public const string TotalKillsKey = "hf_total_kills";
         public const string MaxLevelKey = "hf_max_level";
         public const string LongestKey = "hf_longest_time";
+        /// <summary>Set by the main menu's test code: every character open, whatever its quest.</summary>
+        public const string UnlockAllKey = "hf_unlock_all";
+
+        public static void UnlockAll() { PlayerPrefs.SetInt(UnlockAllKey, 1); PlayerPrefs.Save(); }
 
         public static string SelectedId
         {
@@ -40,7 +44,7 @@ namespace Hookfall.Player
         /// <summary>How far the unlock quest is, 0..1 (1 = unlocked).</summary>
         public static float Progress(CharacterDefinition character)
         {
-            if (character == null || character.unlock == UnlockKind.None || character.unlockTarget <= 0f) return 1f;
+            if (character == null || character.unlock == UnlockKind.None || character.unlockTarget <= 0f || PlayerPrefs.GetInt(UnlockAllKey, 0) != 0) return 1f;
             float value = character.unlock == UnlockKind.SurviveSeconds ? LongestWatch
                 : character.unlock == UnlockKind.TotalKills ? TotalKills
                 : MaxLevel;

@@ -90,6 +90,8 @@ namespace Hookfall.Player
         public float Speed => Body.linearVelocity.magnitude;
         public float MaxAirSpeed => maxAirSpeed * (stats != null ? stats.FlightSpeedMultiplier : 1f);
         /// <summary>Vertical speed of the last landing (positive), for landing effects.</summary>
+        /// <summary>W/A/S/D as read this frame (x: A/D, y: W/S).</summary>
+        public Vector2 MoveInput => moveInput;
         public event System.Action<float> Landed;
         public event System.Action WallJumped;
         public event System.Action AirJumped;

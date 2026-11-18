@@ -46,8 +46,9 @@ namespace Hookfall.World
         [SerializeField] private Vector2 perchRadius = new Vector2(24f, 120f);
         [SerializeField] private Vector2 perchHeight = new Vector2(28f, 46f);
         [Tooltip("Every island's rim must be this close to the rim of one the player can already reach; hook range is 40 m. " +
-                 "Measured rim to rim since 2026-11-08 (32 m centre to centre before), so large islands do not overlap.")]
-        [SerializeField] private float maxLinkGap = 22f;
+                 "Measured rim to rim since 2026-11-08 (32 m centre to centre before), so large islands do not overlap. " +
+                 "16 m since 2026-11-18 (22 before): some crossings were too long to make.")]
+        [SerializeField] private float maxLinkGap = 16f;
 
         [Header("Models (optional; primitives are used when empty)")]
         [SerializeField] private GameObject[] largeIslandModels;

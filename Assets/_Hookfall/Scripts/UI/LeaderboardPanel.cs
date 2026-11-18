@@ -31,7 +31,7 @@ namespace Hookfall.UI
             var panel = image.gameObject.AddComponent<LeaderboardPanel>();
 
             UIFactory.Heading(image.transform, "GLOBAL LEADERBOARD", 40f, UITheme.Player);
-            Row(UIFactory.Item(image.transform, "Header", -1f, 28f), "RANK", "WARDEN", "WATCH", "CHARACTER", UITheme.TextMuted, 18f, true);
+            Row(UIFactory.Item(image.transform, "Header", -1f, 28f), "RANK", "WARDEN", "TIME", "CHARACTER", UITheme.TextMuted, 18f, true);
             panel.rows = UIFactory.Scroll(image.transform, "Rows", -1f, 560f, 3f);
             panel.message = UIFactory.Text(UIFactory.ScrollBox(panel.rows), "Message", "", 24f, UITheme.TextMuted);
             UIFactory.Stretch((RectTransform)panel.message.transform);
@@ -91,7 +91,7 @@ namespace Hookfall.UI
                 UIFactory.Image(row, own ? new Color(0.3f, 0.95f, 1f, 0.16f) : new Color(1f, 1f, 1f, i % 2 == 0 ? 0.05f : 0.02f), UISkin.Chip);
                 Row(row, "#" + entry.Rank, entry.Name, Loc.F("S{0}", entry.Stage) + "  " + RunRecord.FormatTime(entry.RunSeconds), Loc.T(entry.Character), color, 20f);
             }
-            message.text = top.Count > 0 ? "" : Loc.T("No watches on the board yet.");
+            message.text = top.Count > 0 ? "" : Loc.T("No runs on the board yet.");
             mine.text = !me.HasValue ? Loc.T("You have no score on the board yet.")
                 : me.Value.Rank <= Shown ? Loc.T("You are in the top 20.")
                 : Loc.F("You  ·  {0}  ·  {1}", me.Value.Name, RunRecord.FormatTime(me.Value.Seconds));   // no rank outside the top 20
