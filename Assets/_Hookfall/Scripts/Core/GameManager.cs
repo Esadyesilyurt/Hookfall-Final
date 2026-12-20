@@ -74,7 +74,7 @@ namespace Hookfall.Core
 
         public void CloseModal()
         {
-            if (State == RunState.LevelUp || State == RunState.ChestResult) SetState(RunState.Playing);
+            if (State == RunState.LevelUp || State == RunState.ChestResult || State == RunState.Oracle) SetState(RunState.Playing);
         }
 
         /// <summary>Stops the world for a cutscene (the boss's entrance, the portal). False if another screen is open.</summary>

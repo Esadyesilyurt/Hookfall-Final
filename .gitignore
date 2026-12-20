@@ -115,3 +115,9 @@ InitTestScene*.unity*
 
 # Python bytecode from the Blender scripts
 __pycache__/
+
+# The Heartstone's language model (about 1 GB): downloaded per README, never committed
+/[Aa]ssets/StreamingAssets/*.gguf
+/[Aa]ssets/StreamingAssets/*.gguf.meta
+# LLM for Unity downloads its llama.cpp libraries here on first open (about 4 GB, every platform)
+/[Aa]ssets/StreamingAssets/LlamaLib-*

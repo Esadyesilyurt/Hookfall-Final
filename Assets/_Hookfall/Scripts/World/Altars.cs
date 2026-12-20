@@ -3,8 +3,11 @@
 // of the map stand a few lesser altars, each calling a mini boss for a price in gold (since 2026-11-13; rising with
 // every one called in the run): far easier than the stage boss, and worth more gold than it cost, a lot of XP, an
 // Epic pick, full health and one more reroll and banish. The idea: hunt the mini bosses, grow, then call the boss.
+// Course final (2026-12-20): a third altar on the tower top, the Heartstone's, where the Warden prays once a stage
+// (HeartstoneOracle, OracleUI).
 // AI disclosure: written with Claude (Anthropic) on 2026-11-12. Prompts and changes are recorded in Docs/PromptLog.md.
 using System.Collections.Generic;
+using Hookfall.AI;
 using Hookfall.Combat;
 using Hookfall.Core;
 using Hookfall.Enemies;
@@ -58,6 +61,8 @@ namespace Hookfall.World
         private Hookfall.Progression.ChoiceTokens tokens;
         private int miniCalled;
         private float timer;
+        private Transform oracleAltar;
+        private OracleUI oracleUI;
 
         /// <summary>What the next mini boss costs.</summary>
         public int MiniCost => miniCost + miniCostIncrease * miniCalled;
@@ -79,6 +84,15 @@ namespace Hookfall.World
             tokens = player.GetComponent<Hookfall.Progression.ChoiceTokens>();
             timer = appearAfter;
             StageDirector.StageStarted += OnStage;
+            gameObject.AddComponent<HeartstoneOracle>().Init(stats, enemies);
+            oracleUI = gameObject.AddComponent<OracleUI>();
+            OracleUI.Closed += OnOracleClosed;
+        }
+
+        // The Heartstone answers once a stage: its altar goes once it has spoken.
+        private void OnOracleClosed(bool answered)
+        {
+            if (answered && oracleAltar != null) Destroy(oracleAltar.gameObject);
         }
 
         private void OnEnable() => EnemyDirector.Died += OnEnemyDied;
@@ -87,6 +101,7 @@ namespace Hookfall.World
         private void OnDestroy()
         {
             StageDirector.StageStarted -= OnStage;
+            OracleUI.Closed -= OnOracleClosed;
             if (Instance == this) Instance = null;
         }
 
@@ -96,6 +111,7 @@ namespace Hookfall.World
             foreach (Transform altar in miniAltars) if (altar != null) Destroy(altar.gameObject);
             miniAltars.Clear();
             if (bossAltar != null) Destroy(bossAltar.gameObject);
+            if (oracleAltar != null) Destroy(oracleAltar.gameObject);
             miniBoss = null;
             timer = appearAfter;
         }
@@ -113,6 +129,14 @@ namespace Hookfall.World
             bool pressed = Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame;
             Vector3 p = player.transform.position;
             StageDirector stage = StageDirector.Instance;
+
+            // The Heartstone's altar: one prayer a stage, while the stage is still being gathered.
+            if (oracleAltar != null && oracleUI != null && Near(oracleAltar, p) && (stage == null || stage.Current == StageDirector.Phase.Gathering))
+            {
+                HUD.InteractPrompt = Loc.T("Pray to the Heartstone");
+                if (pressed) oracleUI.Open(stats);
+                return;
+            }
 
             // The boss's altar: only once the stage's gold is earned.
             if (bossAltar != null && stage != null && stage.Current == StageDirector.Phase.Gathering && Near(bossAltar, p))
@@ -167,6 +191,9 @@ namespace Hookfall.World
         {
             Vector3 top = islands != null ? islands.TowerTop : Vector3.up * 20f;
             bossAltar = Instantiate(bossAltarPrefab, top + towerOffset, Quaternion.identity, transform).transform;
+            // The Heartstone's altar stands across the tower top from the boss's.
+            oracleAltar = Instantiate(miniAltarPrefab, top - towerOffset, Quaternion.identity, transform).transform;
+            oracleAltar.name = "Heartstone Altar";
 
             // Inner and outer islands wide enough to stand on, the farthest first; the far ones are picked at random, and
             // if too few are far enough the farthest of the rest are taken, so the altars always stand.

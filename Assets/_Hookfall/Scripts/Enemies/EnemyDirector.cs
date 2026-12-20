@@ -5,10 +5,12 @@
 // growth restart every stage on top of the StageDirector's multipliers, the boss calls escorts, a new stage clears
 // the sky; 2026-11-09: a busier first stage, a low frame rate holds the horde instead of emptying the sky, and flyers
 // never appear inside an island or on a large one; 2026-11-10: four more kinds of enemy join the mix as a stage goes
-// on (Blightpuffs, Razorwing flocks, Venomwings, Gloom Jellies), elites carry a trait, and bursts are pooled here.
+// on (Blightpuffs, Razorwing flocks, Venomwings, Gloom Jellies), elites carry a trait, and bursts are pooled here;
+// 2026-12-20 (course final): the Heartstone oracle's prices (ApplyOraclePrice).
 // Prompts and changes are recorded in Docs/PromptLog.md.
 using System;
 using System.Collections.Generic;
+using Hookfall.AI;
 using Hookfall.Core;
 using Hookfall.Player;
 using Hookfall.World;
@@ -169,7 +171,39 @@ namespace Hookfall.Enemies
         private static int Stage => StageDirector.Instance != null ? StageDirector.Instance.Stage : 1;
 
         /// <summary>Enemy health at spawn: the stage's base, growing with time (faster on later stages).</summary>
-        private float HealthScaleAt(float minutes) => StageHealth * (1f + healthGrowthPerMinute * StageGrowth * minutes);
+        private float HealthScaleAt(float minutes) => StageHealth * (1f + healthGrowthPerMinute * StageGrowth * minutes) * OracleOn(oracleHealth, 1f);
+
+        // ---------- The Heartstone's prices (course final) ----------
+
+        [Header("Heartstone prices, per point of power")]
+        [SerializeField] private float oracleSpawnPerPower = 0.35f;
+        [SerializeField] private float oracleWyvernPerPower = 0.1f;
+        [SerializeField] private float oracleHealthPerPower = 0.15f;
+
+        private float oracleUntil, oracleSpawn = 1f, oracleWyvern, oracleHealth = 1f;
+
+        /// <summary>The value while a timed price lasts, otherwise the neutral one (scaled time: a paused game keeps it).</summary>
+        private float OracleOn(float value, float neutral) => Time.time < oracleUntil ? value : neutral;
+
+        /// <summary>Starts the price of a bargain: timed ones last the given seconds, Golems and Elites come at once.</summary>
+        public void ApplyOraclePrice(OraclePrice price, int power, float seconds)
+        {
+            float minutes = MinutesSurvived;
+            switch (price)
+            {
+                case OraclePrice.Golems:
+                    for (int i = 0; i < power && golemPrefab != null; i++) SpawnGolem(minutes);
+                    return;
+                case OraclePrice.Elites:
+                    SpawnEliteWave(minutes);
+                    return;
+            }
+            // One timed price at a time: a new one replaces the last.
+            oracleSpawn = price == OraclePrice.Horde ? 1f + oracleSpawnPerPower * power : 1f;
+            oracleWyvern = price == OraclePrice.Wyverns ? oracleWyvernPerPower * power : 0f;
+            oracleHealth = price == OraclePrice.Tougher ? 1f + oracleHealthPerPower * power : 1f;
+            oracleUntil = Time.time + seconds;
+        }
 
         /// <summary>Enemy damage at spawn: the stage's base, growing with time and with the Warden's level.</summary>
         private float DamageScaleAt(float minutes) =>
@@ -212,7 +246,7 @@ namespace Hookfall.Enemies
             int cap = LowPerformance ? Mathf.Min(maxAlive, lowPerformanceCap) : maxAlive;
             if (AliveCount < cap)
             {
-                float spawnRate = baseSpawnPerSecond * StageSpawns * Mathf.Pow(1f + spawnGrowthPerMinute, minutes);
+                float spawnRate = baseSpawnPerSecond * StageSpawns * Mathf.Pow(1f + spawnGrowthPerMinute, minutes) * OracleOn(oracleSpawn, 1f);
                 spawnBudget += spawnRate * Time.deltaTime;
             }
             else spawnBudget = 0f;   // cap reached (a lower one while the frame rate is low): wait
@@ -239,7 +273,7 @@ namespace Hookfall.Enemies
             // Every kind has its minute; on later stages they all come sooner.
             float clock = minutes + (Stage - 1) * stageHeadStart;
             float roll = Random.value;
-            float edge = wyvernPrefab != null ? Share(clock, wyvernFromMinute, wyvernShareStart, wyvernSharePerMinute, wyvernShareMax) : 0f;
+            float edge = wyvernPrefab != null ? Share(clock, wyvernFromMinute, wyvernShareStart, wyvernSharePerMinute, wyvernShareMax) + OracleOn(oracleWyvern, 0f) : 0f;
             if (roll < edge) { SpawnFlyer(wyvernPrefab, PickSpawnPoint(), minutes); return; }
             edge += blightpuffPrefab != null ? Share(clock, puffFromMinute, puffShareStart, puffSharePerMinute, puffShareMax) : 0f;
             if (roll < edge) { SpawnFlyer(blightpuffPrefab, PickSpawnPoint(), minutes); return; }
