@@ -42,6 +42,7 @@ namespace Hookfall.UI
                 Loc.T("Speak a wish. The stone grants a boon, and names its price."), 28f, UITheme.TextMuted, TextAlignmentOptions.Center, true);
             RectTransform fieldSlot = UIFactory.Centre(askGroup.transform, "Field", new Vector2(0f, 40f), new Vector2(900f, 72f));
             wishField = UIFactory.InputField(fieldSlot, Loc.T("e.g. I am too slow, the wyverns catch me"), 900f, 72f, 80);
+            UIFactory.Stretch((RectTransform)wishField.transform);   // no layout group here: fill the slot
             wishField.onSubmit.AddListener(_ => Pray());
             RectTransform bar = UIFactory.Centre(askGroup.transform, "Buttons", new Vector2(0f, -70f), new Vector2(800f, 66f));
             UIFactory.Row(bar, 30f, 0);

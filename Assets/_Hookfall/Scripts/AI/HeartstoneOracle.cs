@@ -41,7 +41,7 @@ namespace Hookfall.AI
             "Prices: Horde (more small bats), Wyverns (more charging wyverns), Golems (stone golems rise now), " +
             "Elites (an elite wave comes now), Tougher (enemies get more health). " +
             "If the player is hurt, prefer a price that is not too cruel. You remember earlier bargains of this run. " +
-            "line: one short, mysterious sentence (at most 20 words) to the Warden, in the same language as the wish, saying the deal. " +
+            "line: one short, mysterious sentence (at most 20 words) to the Warden, in the language the message asks for, saying the deal. " +
             "Reply with JSON only.";
 
         // Only these shapes can come out of the model (llama.cpp grammar); OracleBargain.Parse still checks everything.
@@ -168,7 +168,9 @@ namespace Hookfall.AI
                          $"health {(stats != null ? stats.CurrentHealth : 0f):0}/{(stats != null ? stats.MaxHealth : 0f):0}, " +
                          $"level {(xp != null ? xp.Level : 1)}, kills {(gm != null ? gm.Kills : 0)}, " +
                          $"stage {(StageDirector.Instance != null ? StageDirector.Instance.Stage : 1)}";
-            return $"Wish: \"{(wish.Length > 0 ? wish : "(silence)")}\"\nRun: {run}";
+            // The line follows the game's language, whatever language the wish is in.
+            string language = Loc.Turkish ? "Turkish" : "English";
+            return $"Wish: \"{(wish.Length > 0 ? wish : "(silence)")}\"\nRun: {run}\nWrite the line in {language}.";
         }
 
         /// <summary>Grants the boon and starts the price.</summary>

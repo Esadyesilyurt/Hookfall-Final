@@ -85,6 +85,14 @@ namespace Hookfall.AI
             "Granted. Every gift from the deep sky casts a shadow."
         };
 
+        private static readonly string[] LinesTurkish =
+        {
+            "Taş uğulduyor. İstediğin verildi; bedeli çoktan rüzgârda.",
+            "Eski sözler cevap veriyor, Muhafız. Armağanı al, gökyüzüne dikkat et.",
+            "Kalptaşı pazarlığını tutar. Sürü de tutacak.",
+            "Verildi. Derin göğün her armağanı bir gölge düşürür."
+        };
+
         /// <summary>The written bargain: the first keyword the wish holds picks the boon; the price is a random one.</summary>
         public static OracleBargain Fallback(string wish, PlayerStats stats)
         {
@@ -100,7 +108,7 @@ namespace Hookfall.AI
                 Boon = boon,
                 Power = 2,
                 Price = (OraclePrice)Random.Range(0, Enum.GetValues(typeof(OraclePrice)).Length),
-                Line = Lines[Random.Range(0, Lines.Length)],
+                Line = Hookfall.Core.Loc.Turkish ? LinesTurkish[Random.Range(0, LinesTurkish.Length)] : Lines[Random.Range(0, Lines.Length)],
                 FromModel = false
             };
         }
