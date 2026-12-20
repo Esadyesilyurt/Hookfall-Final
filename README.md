@@ -7,7 +7,7 @@
 
 ## 1. How to run the build (clean Windows PC)
 
-1. Download `Hookfall_Final_Build.zip` and extract it anywhere (about 1.5 GB extracted; the language model is inside).
+1. Download `Hookfall_Final_Build.zip` and extract it anywhere (about 1.7 GB; the language model is inside).
 2. Open the extracted folder and run `Hookfall.exe`. Nothing else needs to be installed: no Unity, no Python, no internet, no API key.
 3. If Windows SmartScreen warns about an unknown app, choose **More info**, then **Run anyway**.
 4. The first run starts the tutorial. After it, press **Play** in the main menu to start a run.

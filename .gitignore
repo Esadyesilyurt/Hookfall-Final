@@ -121,3 +121,6 @@ __pycache__/
 /[Aa]ssets/StreamingAssets/*.gguf.meta
 # LLM for Unity downloads its llama.cpp libraries here on first open (about 4 GB, every platform)
 /[Aa]ssets/StreamingAssets/LlamaLib-*
+/[Aa]ssets/StreamingAssets/LLMManager.json*
+# ...and parks the other platforms' libraries here while it builds one
+/LLMUnityBuild/
