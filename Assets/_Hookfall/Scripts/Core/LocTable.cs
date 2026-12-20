@@ -630,7 +630,7 @@ namespace Hookfall.Core
             { "Gust", "Esinti" },
             { "Gale", "Bora" },
             { "Tempest", "Kasırga" },
-            // The Heartstone oracle and the credits (course final, 2026-12-20)
+            // The Heartstone oracle (course final, 2026-12-20)
             { "THE HEARTSTONE", "KALPTAŞI" },
             { "Speak a wish. The stone grants a boon, and names its price.", "Bir dilek dile. Taş bir lütuf verir ve bedelini söyler." },
             { "e.g. I am too slow, the wyverns catch me", "ör. çok yavaşım, wyvern'ler beni yakalıyor" },
@@ -651,8 +651,6 @@ namespace Hookfall.Core
             { "enemies are tougher for {0} s", "düşmanlar {0} sn daha dayanıklı" },
             { "The Heartstone's bargain is sealed", "Kalptaşı'nın pazarlığı mühürlendi" },
             { "Pray to the Heartstone", "Kalptaşı'na dua et" },
-            { "Credits", "Emeği Geçenler" },
-            { "CREDITS", "EMEĞİ GEÇENLER" },
         };
     }
 }

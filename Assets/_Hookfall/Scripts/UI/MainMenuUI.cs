@@ -25,19 +25,7 @@ namespace Hookfall.UI
         [SerializeField] private ItemBase[] items = new ItemBase[0];
 
         private GameObject select;
-        private GameObject main, settings, leaderboard, codex, creditsPanel;
-
-        // Course final (2026-12-20): the credits screen the guide asks for (G9): team and roles, AI tools, third-party assets.
-        [SerializeField, TextArea(8, 24)] private string credits =
-            "<b>Team</b>\nEsad Yesilyurt: game design, programming, AI design, art and audio integration, production\n\n" +
-            "<b>AI in the game</b>\nHeartstone oracle: Qwen2.5-1.5B-Instruct (Alibaba Qwen, Apache 2.0), run on your PC by " +
-            "LLM for Unity (undream.ai, MIT) on llama.cpp (MIT)\n\n" +
-            "<b>AI tools used to make the game</b>\nClaude and Claude Code (Anthropic): code, design writing, Blender scripting " +
-            "through Blender MCP; every use is in the prompt log\n\n" +
-            "<b>Third-party assets</b>\nSound effects: Kenney (kenney.nl), CC0\n" +
-            "Fonts: Cinzel and Barlow Semi Condensed, SIL Open Font License 1.1; LiberationSans (TextMesh Pro), SIL OFL\n" +
-            "Toon lighting base: Unity Shader Graph samples, Unity Companion License\n" +
-            "Models, icons, UI skin, wind and music: own work, made with scripts (Blender, SVG, code synthesis)";
+        private GameObject main, settings, leaderboard, codex;
         private string typed = "";
 
         // Character select: the roster's tiles and the detail view of the one that is picked.
@@ -112,7 +100,6 @@ namespace Hookfall.UI
             UIFactory.Button(menu, "Leaderboard", () => Show(leaderboard), 260f, 66f, null, UISkin.Icon("Leaderboard"));
             UIFactory.Button(menu, "Play", OnPlay, 380f, 92f, UITheme.ButtonPrimary, UISkin.Icon("Play"));
             UIFactory.Button(menu, "Settings", () => Show(settings), 220f, 66f, null, UISkin.Icon("Settings"));
-            UIFactory.Button(menu, "Credits", () => Show(creditsPanel), 220f, 66f, null, UISkin.Icon("Credits"));
             UIFactory.Button(menu, "Quit", Quit, 170f, 66f, UITheme.ButtonDanger, UISkin.Icon("Quit"));
             UIPop.Add(menu, 0.2f, 0.9f, new Vector2(0f, -50f));
 
@@ -121,12 +108,6 @@ namespace Hookfall.UI
             codex = CodexPanel.Build(c, () => Show(main), items);
             select = BuildSelect(c);
 
-            Image creditsImage = UIFactory.Panel(c, "Credits", new Vector2(1200f, 820f), UITheme.Panel);
-            UIFactory.Column(creditsImage, 18f, 44, TextAnchor.UpperCenter);
-            UIFactory.Heading(creditsImage.transform, "CREDITS", 42f, UITheme.Player);
-            UIFactory.Sized(UIFactory.Text(creditsImage.transform, "Text", credits, 22f, UITheme.Text), -1f, 580f);
-            UIFactory.Button(UIFactory.ButtonBar(creditsImage.transform), "Back", () => Show(main), 320f, 62f, null, UISkin.Icon("Back"));
-            creditsPanel = creditsImage.gameObject;
 
             Show(main);
         }
@@ -139,7 +120,6 @@ namespace Hookfall.UI
             leaderboard.SetActive(panel == leaderboard);
             codex.SetActive(panel == codex);
             select.SetActive(panel == select);
-            creditsPanel.SetActive(panel == creditsPanel);
         }
 
         // ---------------------------------------------------------------- the menu's test code (2026-11-18)
