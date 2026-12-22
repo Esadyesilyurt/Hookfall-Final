@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hookfall Final Report</title>
+<style>
+  @page { size: A4; margin: 14mm 17mm 14mm; }
+  * { box-sizing: border-box; }
+  body { font: 10pt/1.34 Calibri, Carlito, Arial, sans-serif; color: #1a1f27; margin: 0; }
+  h1 { font-size: 24pt; margin: 0 0 1mm; color: #17394a; }
+  h2 { font-size: 15.5pt; margin: 4.5mm 0 1.6mm; color: #17394a; border-bottom: 1px solid #9db7c2; padding-bottom: 1mm; break-after: avoid; }
+  h2.page { break-before: page; margin-top: 0; }
+  h3 { font-size: 11.8pt; margin: 4mm 0 1mm; color: #1f5468; break-after: avoid; }
+  p { margin: 0 0 2.2mm; }
+  ul { margin: 0 0 2.5mm; padding-left: 5.5mm; } li { margin-bottom: .8mm; }
+  table { width: 100%; border-collapse: collapse; margin: 1.5mm 0 3mm; font-size: 8.9pt; line-height: 1.25; }
+  th { background: #e3edf1; text-align: left; } th, td { border: 1px solid #b9c9d0; padding: .75mm 1.6mm; vertical-align: top; }
+  tr { break-inside: avoid; }
+  .meta td:first-child { width: 34mm; font-weight: bold; }
+  .shots { width: 84%; margin-left: 8% !important; display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; margin: 2mm 0 1mm; }
+  figure { margin: 0; break-inside: avoid; } figure img { width: 100%; display: block; border: 1px solid #8aa; }
+  figcaption { font-size: 8.8pt; color: #46545c; margin-top: .8mm; }
+  pre { background: #f3f6f7; border: 1px solid #d0dbe0; padding: 2mm; font: 7.7pt/1.3 Consolas, monospace; white-space: pre-wrap; margin: 1mm 0 3mm; break-inside: avoid; }
+  code { font: 9.2pt Consolas, monospace; }
+  .num td:nth-child(n+2) { text-align: right; } .num th:nth-child(n+2) { text-align: right; }
+  .missing { background: #ffe97a; border: 2px solid #c98a00; padding: 3mm; font-weight: bold; }
+  svg text { font-family: Calibri, Arial, sans-serif; }
+</style>
+</head>
+<body>
+<h1>Hookfall</h1>
+<p style="font-size:12.5pt;margin-bottom:3mm">Final report, Game Studio: AI in Game Development, Istanbul Kent University</p>
+<table class="meta">
+  <tr><td>Team</td><td>Esad Yesilyurt (solo project)</td></tr>
+  <tr><td>Engine</td><td>Unity 6000.4.0f1, URP 17.4, C#, Windows</td></tr>
+  <tr><td>Repository</td><td>github.com/Esadyesilyurt/Hookfall-Final</td></tr>
+  <tr><td>AI feature</td><td>The Heartstone, a local language model (Qwen2.5-1.5B-Instruct) that bargains with the player</td></tr>
+  <tr><td>AI disclosure</td><td>Code and report written with Claude from my decisions, tests and prompt log (sections 4 and 5)</td></tr>
+</table>
+
+<h2>1. Game summary</h2>
+<p>Hookfall is a fast 3D survivor-like. You swing between floating islands above an abyss with a grappling hook, and your weapons fire <b>only while you are in the air</b>. Islands save you from the fall and hold the chests, but on them you cannot attack and the horde gets angrier. There is no final victory: a run ends when your health runs out or you fall, and you try to beat your record.</p>
+<p><b>Core loop.</b> Swing and fight in the air, collect XP and gold, pick one of three cards at each level, land to open a chest, take off again. When enough gold is earned, call the boss from the altar on the tower. Its death opens a portal to a harder stage with a new map.</p>
+<p><b>Controls.</b> Mouse: aim and camera. Left button: throw and hold the hook. Right button: power swing. WASD: walk, steer in the air, climb the rope. Space: jump and double jump. Shift: dash. E: chests and altars. Esc: pause. The first run is a tutorial that teaches them one at a time.</p>
+<div class="shots" style="width:66%;margin-left:17% !important">
+  <figure><img src="shot_swing.jpg"><figcaption>Swinging on the hook</figcaption></figure>
+  <figure><img src="shot_boss.jpg"><figcaption>The Abyss Colossus, boss of the first stage</figcaption></figure>
+</div>
+<h3>What changed since the midterm GDD, and why</h3>
+<table>
+  <tr><th style="width:36%">Change</th><th>Why</th></tr>
+  <tr><td>Added the Heartstone oracle</td><td>The final asks for an AI model that runs during play. In the midterm it was only state machines.</td></tr>
+  <tr><td>Stages with a boss and a portal, on a map twice as wide</td><td>One endless arena gave the player no nearer goal than "survive".</td></tr>
+  <tr><td>At most 120 enemies alive instead of 300</td><td>After playing I found 300 far too many. The performance test still ran 300 at 114 FPS.</td></tr>
+  <tr><td>Faster swing, right-click power swing, double jump, dash</td><td>The first swing felt slow, and getting onto islands was too hard.</td></tr>
+  <tr><td>Chests offer three items instead of giving one</td><td>Choosing makes a build; a random item does not.</td></tr>
+  <tr><td>Seven characters, many more items, four more enemy types</td><td>Added after the must-have list was finished.</td></tr>
+  <tr><td>Removed: permanent upgrade shop, story screen</td><td>The shop broke the rule that every run starts equal. The story screen delayed the first run.</td></tr>
+</table>
+<h3>Must-have list from the midterm: all done</h3>
+<p>Hook, swing and air strafe · combat only in the air · Bat, Wyvern and Golem with state machines, Frenzy and fallbacks · EnemyDirector and difficulty scaling · 3 to 4 items (the game has more than 40) · XP, level-up and stat upgrades · gold and chests · procedural islands around the tower · death by health or falling, run-end screen · HUD and main menu · sound effects. The should-have list (all six items, tower cache, low gravity, elite waves, toon shader, saved best run, music) is done too. Blender scripts and animation in code replaced Tripo and Mixamo.</p>
+
+<h2 class="page">2. AI feature: the Heartstone</h2>
+<h3>What it does in play</h3>
+<p>The Heartstone's altar stands on top of the central tower. Once per stage the player can press E there and type a wish in their own words, such as "I am too slow" or "the bats are killing me". A language model on the player's PC reads the wish together with the state of the run and offers a bargain: a <b>boon</b> (one of 12 stats, power 1 to 3) and a <b>price</b> (a danger). The player accepts or refuses. An accepted boon stays for the rest of the run and the price starts at once, so the answer changes both the character and the next minute of the fight.</p>
+<p>I chose this because free text is something a rule table cannot really read, and because "power for a price" fits the story: the stone holds the islands up and draws the creatures. Typing happens on the tower with the game paused, so it does not break the flying.</p>
+<div class="shots">
+  <figure><img src="shot_wish.jpg"><figcaption>The wish is typed; the stone "listens"</figcaption></figure>
+  <figure><img src="shot_answer.jpg"><figcaption>The answer: line, boon, price, and who answered</figcaption></figure>
+</div>
+<table>
+  <tr><th style="width:18%">Price</th><th>What the code does</th></tr>
+  <tr><td>Horde</td><td>35% more spawns per point of power, 40 s per point</td></tr>
+  <tr><td>Wyverns</td><td>10 points more wyverns among the spawns per point of power, 40 s per point</td></tr>
+  <tr><td>Tougher</td><td>15% more health for new enemies per point of power, 40 s per point</td></tr>
+  <tr><td>Golems / Elites</td><td>One golem per point of power rises now / an elite wave comes now</td></tr>
+</table>
+<h3>How the game calls the model</h3>
+<svg viewBox="0 0 860 262" width="100%" style="margin:1mm 0 2mm">
+  <defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 8 4 0 8z" fill="#1f5468"/></marker></defs>
+  <g fill="#eaf2f5" stroke="#1f5468" stroke-width="1.4">
+    <rect x="5" y="20" width="150" height="62" rx="4"/><rect x="200" y="20" width="170" height="62" rx="4"/><rect x="415" y="20" width="190" height="62" rx="4" fill="#d3e9ef"/><rect x="655" y="20" width="200" height="62" rx="4"/>
+    <rect x="415" y="172" width="190" height="62" rx="4" fill="#fbeed3"/><rect x="655" y="172" width="200" height="62" rx="4"/>
+  </g>
+  <g font-size="14" text-anchor="middle" fill="#1a1f27">
+    <text x="80" y="46" font-weight="bold">Player prays</text><text x="80" y="66">OracleUI, world paused</text>
+    <text x="285" y="46" font-weight="bold">Build the message</text><text x="285" y="66">wish + run + 2 prices</text>
+    <text x="510" y="46" font-weight="bold">Qwen2.5 1.5B on CPU</text><text x="510" y="66">async, JSON by grammar</text>
+    <text x="755" y="46" font-weight="bold">OracleBargain.Parse</text><text x="755" y="66">names, limits, clean text</text>
+    <text x="510" y="198" font-weight="bold">Written fallback</text><text x="510" y="218">keywords in the wish</text>
+    <text x="755" y="198" font-weight="bold">Bargain shown</text><text x="755" y="218">accept: boon + price applied</text>
+    <text x="395" y="122" font-size="13" fill="#8a4b00">no model, error or 15 s passed</text><text x="604" y="132" font-size="13" fill="#8a4b00">refused</text><text x="792" y="130" font-size="13">passed</text>
+  </g>
+  <g fill="none" stroke="#1f5468" stroke-width="1.6" marker-end="url(#a)">
+    <path d="M155 51H198"/><path d="M370 51H413"/><path d="M605 51H653"/><path d="M755 82V170"/><path d="M510 82V170"/><path d="M690 82 607 178"/><path d="M605 203H653"/>
+  </g>
+</svg>
+<p>The model file is inside the build and runs through LLM for Unity 3.0.3, which uses llama.cpp. It loads when the arena opens. There is no server, no internet and no API key. This is what the model reads (system prompt shortened):</p>
+<pre>SYSTEM  You are the Heartstone, an ancient oracle in a game where a Warden swings between sky islands and
+        fights a horde. The player makes a wish. You grant ONE boon and demand ONE price. A stronger power
+        (1-3) needs a harsher price. Choose the boon that best fits the wish and the run. Boons: MaxHealth,
+        Armor, Damage, ... Prices: Horde (more small bats), ... Take one of the two prices the message offers.
+        line: one short, mysterious sentence, in the language the message asks for. Reply with JSON only.
+USER    Wish: "the bats are killing me"
+        Run: minute 2.5, health 64/100, level 3, kills 41, stage 1
+        Prices on offer: Elites or Tougher.
+        Write the line in English.
+REPLY   {"boon": "Armor", "power": 1, "price": "Elites", "line": "I will grant you better armor ..."}</pre>
+<h3>The model proposes, the code decides</h3>
+<ul>
+  <li>A llama.cpp <b>grammar</b> only lets the model write this JSON shape, with the game's own names and a power of 1 to 3.</li>
+  <li>The <b>code picks two of the five prices</b> for each prayer and the model takes one. Before this, the model chose Horde in all six logged answers.</li>
+  <li><code>OracleBargain.Parse</code> checks everything again: unknown names are refused, power is limited to 1–3, rich-text tags are removed and the line is cut at 160 characters.</li>
+  <li><b>Fallback:</b> with no model file, an error, a refused reply or no answer in 15 seconds, keywords in the wish (English and Turkish) choose the boon and a written line answers. The screen says which one answered.</li>
+  <li><b>No frozen frames:</b> the call is async. The world is paused but the screen keeps drawing "The Heartstone is listening...".</li>
+  <li>Eleven automatic test cases cover bad replies and the fallback (<code>OracleTests.cs</code>).</li>
+</ul>
+<h3>Measurements</h3>
+<p>Measured on 22 December 2026 on a Ryzen 5 3600X with 16 GB RAM, on the CPU only, in the Unity editor. Twelve wishes were sent to the real model, six in English, five in Turkish and one meaningless ("asdf").</p>
+<table class="num">
+  <tr><th>What</th><th>Result</th></tr>
+  <tr><td>Model file on disk (Q4_K_M)</td><td>1.12 GB</td></tr>
+  <tr><td>Loading the model</td><td>4.1 s</td></tr>
+  <tr><td>Memory added by the model (process working set)</td><td>1.77 GB</td></tr>
+  <tr><td>Answer time, average of 12</td><td>3.6 s</td></tr>
+  <tr><td>Fastest / slowest answer (the slowest was the first)</td><td>2.8 s / 5.4 s</td></tr>
+  <tr><td>Answers that passed the checks</td><td>12 of 12</td></tr>
+  <tr><td>Cost per play session</td><td>none (local)</td></tr>
+</table>
+<table>
+  <tr><th style="width:30%">Wish</th><th style="width:22%">Boon</th><th style="width:16%">Price</th><th>Does it fit?</th></tr>
+  <tr><td>I am too slow</td><td>Walk speed ×3</td><td>Horde</td><td>Partly; flight speed would be better</td></tr>
+  <tr><td>the bats are killing me</td><td>Armor ×1</td><td>Elites</td><td>Yes</td></tr>
+  <tr><td>my rope is too short</td><td>Hook range ×1</td><td>Elites</td><td>Yes</td></tr>
+  <tr><td>let me level up faster</td><td>Health regen ×2</td><td>Horde</td><td>No; XP gain was the right one</td></tr>
+  <tr><td>daha çok hasar istiyorum <i>(more damage)</i></td><td>Damage ×1</td><td>Elites</td><td>Yes</td></tr>
+  <tr><td>kancam yetişmiyor <i>(my hook does not reach)</i></td><td>Armor ×3</td><td>Wyverns</td><td>No; hook range was the right one</td></tr>
+</table>
+<p><b>What it cannot do.</b> A 1.5B model usually understands a direct wish and sometimes misses an indirect one. Its Turkish sentences are often broken, so the feature is best played in English. A larger model would write better but would make the build and the waiting time bigger.</p>
+
+<h2 class="page">3. Playtest</h2>
+<!--PLAYTEST-->
+<p class="missing">ESAD: the notes from your playtest go here: who played (at least 3 people outside the team), how you ran it, what they did and said, and what changed afterwards. Remove this box before you upload.</p>
+
+<h2>4. AI in our workflow</h2>
+<p>I worked alone, with AI as programmer, modeller and tester, while I decided what the game should be, played it and said what was wrong. The prompt log has every use, 75 entries from 3 November to 22 December.</p>
+<table>
+  <tr><th style="width:27%">Tool</th><th>Used for</th></tr>
+  <tr><td>Claude (claude.ai, Claude Docs)</td><td>Design document, starting values, first project skeleton</td></tr>
+  <tr><td>Claude Code</td><td>Game code, scene builders, tests, balance probes, build, README, report draft</td></tr>
+  <tr><td>Claude with Blender</td><td>Scripts that build every 3D model</td></tr>
+  <tr><td>Qwen2.5-1.5B-Instruct</td><td>Inside the game: the Heartstone</td></tr>
+</table>
+<h3>What worked</h3>
+<ul>
+  <li><b>Playing, then describing the problem.</b> "The first stage is far too easy, I cannot even find the creatures" led to an autopilot that measured the run. It showed the horde trailing 30 m behind the player. After the fix the Warden killed 24 enemies in 30 s of fast flight instead of 0.</li>
+  <li><b>Generated scenes.</b> The scenes are built by code, so a change is made in one place and the scene is rebuilt.</li>
+  <li><b>Automatic tests.</b> They start the real scenes and fail on any Console error.</li>
+</ul>
+<h3>What failed</h3>
+<ul>
+  <li>The first island made with Blender MCP met every number I had asked for, but I did not like how it looked.</li>
+  <li>Claude first designed enemies that wait for their turn to attack. I rejected it: the game needs chaos.</li>
+  <li>Claude added permanent upgrades between runs. They went against the idea of the game and I had them removed.</li>
+  <li>The build I took to class was a tar archive named .zip, so Windows could not open it. Claude had checked it with the same tool that made it.</li>
+  <li>While recording the video we found that the model library kept the old model in memory after each run, about 1.8 GB every time. This is fixed in the final build.</li>
+  <li>The README gave the wrong licence for LLM for Unity (MIT instead of Apache 2.0) until I had every licence text collected.</li>
+</ul>
+<h3>Where I chose not to use AI</h3>
+<ul>
+  <li><b>No AI-generated audio.</b> Effects are Kenney's CC0 recordings; wind, heartbeat, boss sounds and music are synthesised by code.</li>
+  <li><b>Enemies do not use a model.</b> State machines and steering are fast enough for 120 enemies and can be tuned by hand.</li>
+  <li><b>No cloud AI in the game.</b> A local model is free, works offline and has no key to protect.</li>
+  <li><b>No AI-made shots in the trailer.</b> All footage comes from the game.</li>
+</ul>
+<p><b>How the videos were made.</b> An autopilot script plays the real game and records it. It starts with a mid-run set of items and is healed, and in the gameplay video the boss has 30% of its health, so that a whole run fits in under three minutes. Eight seconds where the autopilot hung still were cut. The Heartstone's answers in both videos come from the real model.</p>
+
+<h2>5. Assets and licences</h2>
+<table>
+  <tr><th style="width:31%">Asset</th><th style="width:31%">Source</th><th style="width:20%">Licence</th><th>Edited?</th></tr>
+  <tr><td>Qwen2.5-1.5B-Instruct (GGUF, Q4_K_M)</td><td>Qwen team, Hugging Face</td><td>Apache 2.0</td><td>No</td></tr>
+  <tr><td>LLM for Unity 3.0.3</td><td>github.com/undreamai/LLMUnity</td><td>Apache 2.0</td><td>No</td></tr>
+  <tr><td>llama.cpp (inside LLM for Unity)</td><td>github.com/ggml-org/llama.cpp</td><td>MIT</td><td>No</td></tr>
+  <tr><td>18 sound effects</td><td>Kenney: RPG Audio, Interface Sounds, Music Jingles</td><td>CC0</td><td>Renamed</td></tr>
+  <tr><td>Wind, heartbeat, boss and portal sounds, music</td><td>Own scripts, written with Claude</td><td>Own work</td><td>Synthesised, no AI audio</td></tr>
+  <tr><td>Cinzel, Barlow Semi Condensed</td><td>Google Fonts</td><td>SIL OFL 1.1</td><td>No</td></tr>
+  <tr><td>LiberationSans</td><td>TextMesh Pro resources</td><td>SIL OFL 1.1</td><td>No</td></tr>
+  <tr><td>PrimeTween 1.3.3 (package, no game code uses it)</td><td>github.com/KyryloKuzyk/PrimeTween</td><td>PrimeTween licence</td><td>No</td></tr>
+  <tr><td>Unity UI Extensions (package, no game code uses it)</td><td>github.com/Unity-UI-Extensions</td><td>BSD 3-Clause</td><td>No</td></tr>
+  <tr><td>Toon lighting subgraphs, Unlit template</td><td>Unity Shader Graph samples</td><td>Unity Companion</td><td>Yes: 3 bands, tint, fog, outline</td></tr>
+  <tr><td>All 3D models (AI-assisted)</td><td>Blender scripts written with Claude</td><td>Own work</td><td>Revised after my reviews</td></tr>
+  <tr><td>Icons and UI skin (AI-assisted)</td><td>SVG scripts written with Claude</td><td>Own work</td><td>Revised after my reviews</td></tr>
+  <tr><td>Code (AI-assisted)</td><td>Claude; every script is marked at the top</td><td>Own work</td><td>Changed after my tests</td></tr>
+  <tr><td>Unity packages (URP, Cinemachine, Input System, uGUI, Gaming Services)</td><td>Unity</td><td>Unity terms</td><td>No</td></tr>
+</table>
+<p>All of these allow commercial use. The licence texts are in <code>Docs/Licences</code> in the repository and next to the game in the build.</p>
+
+<h2>6. Team contributions</h2>
+<p>I am the only member. Commits are in the repository linked on the first page.</p>
+<table>
+  <tr><th style="width:24%">Area</th><th>What I did</th><th style="width:27%">Commits</th></tr>
+  <tr><td>Game design</td><td>Idea, core rule, enemy behaviour, story, characters, what to cut</td><td><a href="https://github.com/Esadyesilyurt/Hookfall-Final/commit/718ef8b">718ef8b</a>, <a href="https://github.com/Esadyesilyurt/Hookfall-Final/commit/8ecfa58">8ecfa58</a></td></tr>
+  <tr><td>Programming (with Claude Code)</td><td>Chose the approach, tested each system, reported bugs, approved changes</td><td><a href="https://github.com/Esadyesilyurt/Hookfall-Final/commit/73f2b2f">73f2b2f</a>, <a href="https://github.com/Esadyesilyurt/Hookfall-Final/commit/1b15663">1b15663</a>, <a href="https://github.com/Esadyesilyurt/Hookfall-Final/commit/88fd381">88fd381</a>, <a href="https://github.com/Esadyesilyurt/Hookfall-Final/commit/f853283">f853283</a></td></tr>
+  <tr><td>AI feature</td><td>Chose a local, free model; tested the wishes; asked for the larger field and Turkish text</td><td><a href="https://github.com/Esadyesilyurt/Hookfall-Final/commit/dae7196">dae7196</a>, <a href="https://github.com/Esadyesilyurt/Hookfall-Final/commit/401de1f">401de1f</a></td></tr>
+  <tr><td>Art and audio</td><td>Chose the toon style, the scripted models and Kenney's sounds; reviewed the results</td><td><a href="https://github.com/Esadyesilyurt/Hookfall-Final/commit/d73ed6f">d73ed6f</a>, <a href="https://github.com/Esadyesilyurt/Hookfall-Final/commit/2e7731a">2e7731a</a>, <a href="https://github.com/Esadyesilyurt/Hookfall-Final/commit/e4623a6">e4623a6</a></td></tr>
+  <tr><td>Playtesting and tuning</td><td>Played every version and wrote the changes I wanted</td><td><a href="https://github.com/Esadyesilyurt/Hookfall-Final/commit/c33b751">c33b751</a>, <a href="https://github.com/Esadyesilyurt/Hookfall-Final/commit/e123df3">e123df3</a>, <a href="https://github.com/Esadyesilyurt/Hookfall-Final/commit/1adf653">1adf653</a></td></tr>
+  <tr><td>Production</td><td>Schedule, scope, builds, demo</td><td><a href="https://github.com/Esadyesilyurt/Hookfall-Final/commit/235ad35">235ad35</a>, <a href="https://github.com/Esadyesilyurt/Hookfall-Final/commit/ce7f0d6">ce7f0d6</a></td></tr>
+</table>
+</body>
+</html>
