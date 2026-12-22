@@ -40,6 +40,11 @@ The one-shot effects are **Kenney recordings (CC0)**, copied in by `Tools/Audio/
 
 | What | Source | Licence |
 | --- | --- | --- |
+| Qwen2.5-1.5B-Instruct, Q4_K_M GGUF (the Heartstone; `Assets/StreamingAssets`, not in git) | huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF, Qwen team, Alibaba Cloud | Apache License 2.0 |
+| LLM for Unity 3.0.3 (package) | github.com/undreamai/LLMUnity | Apache License 2.0 |
+| llama.cpp (inside LLM for Unity) | github.com/ggml-org/llama.cpp | MIT |
+| PrimeTween 1.3.3 (package) | github.com/KyryloKuzyk/PrimeTween | PrimeTween licence |
+| Unity UI Extensions (package) | github.com/Unity-UI-Extensions/com.unity.uiextensions | BSD 3-Clause |
 | Toon lighting subgraphs (`Art/Shaders/CustomLighting`) and the base of SG_Toon / SG_Outline | Unity Shader Graph package, Custom Lighting sample and Unlit template | Unity Companion License |
 | LiberationSans font (`TextMesh Pro`) | TextMesh Pro Essential Resources | SIL Open Font License |
 | Models (`Art/Models`) | Made with `Tools/Blender/hookfall_models.py` (Blender 5.2, scripted with Claude) | Own work |
@@ -49,4 +54,4 @@ The one-shot effects are **Kenney recordings (CC0)**, copied in by `Tools/Audio/
 | UI skin (`Art/UI/Resources/UI`) | Drawn as SVG by `Tools/UI/make_ui.js`, imported by `Editor/UISetup.cs` | Own work |
 | Game code | Written with Claude (Anthropic); see Docs/PromptLog.md | Own work |
 
-The SIL Open Font License asks that its text travels with the fonts: add each font's `OFL.txt` next to the TTF files before the game is distributed (not in the repository yet).
+The licence texts are in `Docs/Licences/` and travel with the build in its `Licences` folder.

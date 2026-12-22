@@ -13,7 +13,7 @@
 4. The first run starts the tutorial. After it, press **Play** in the main menu to start a run.
 5. Quit from the main menu (**Quit**) or pause with **Esc** and choose **Quit to menu**.
 
-Requirements: Windows 10 or 11, 64-bit, a CPU with AVX (any PC from the last ten years), 8 GB RAM (the model uses about 1.5 GB), a graphics card with DirectX 12.
+Requirements: Windows 10 or 11, 64-bit, a CPU with AVX (any PC from the last ten years), 8 GB RAM (the model uses about 1.8 GB), a graphics card with DirectX 12.
 
 ## 2. Controls
 
@@ -33,7 +33,7 @@ Attacks are automatic and fire only while you are airborne. The tutorial teaches
 
 ## 3. The AI feature: the Heartstone oracle
 
-**Local, model in the build.** On top of the central tower stands the Heartstone's altar. Once per stage the player presses **E** there and types a wish ("I am too slow", "too many bats", "make me stronger"). The game sends the wish and a summary of the run (minute, health, level, kills, stage) to **Qwen2.5-1.5B-Instruct** (Q4_K_M GGUF, Apache 2.0), which runs on the player's CPU through **LLM for Unity 3.0.3** (MIT, on llama.cpp). The model proposes a bargain as JSON: a boon (one of the game's stats, power 1 to 3) and a price (more bats, more wyverns, golems, an elite wave or tougher enemies). The code checks every field before using it, then the boon is applied and the price changes the next waves.
+**Local, model in the build.** On top of the central tower stands the Heartstone's altar. Once per stage the player presses **E** there and types a wish ("I am too slow", "too many bats", "make me stronger"). The game sends the wish and a summary of the run (minute, health, level, kills, stage) to **Qwen2.5-1.5B-Instruct** (Q4_K_M GGUF, Apache 2.0), which runs on the player's CPU through **LLM for Unity 3.0.3** (Apache 2.0, on llama.cpp, MIT). For each prayer the code offers two of the five prices at random. The model proposes a bargain as JSON: a boon (one of the game's stats, power 1 to 3) and a price (more bats, more wyverns, golems, an elite wave or tougher enemies). The code checks every field before using it, then the boon is applied and the price changes the next waves.
 
 - **The model proposes, the code decides:** a llama.cpp grammar limits the reply to the allowed names; `OracleBargain.Parse` still refuses unknown names, clamps the power to 1 to 3, strips rich-text tags and cuts the line to 160 characters.
 - **Fallback:** with no model file, an error, a refused reply or no reply in 15 seconds, a keyword fallback picks the boon from the wish (English and Turkish words) with written lines. The game never waits on the model.
@@ -69,9 +69,9 @@ To rebuild the scenes from code: **Hookfall > Build All Scenes**. To build the p
 
 - The leaderboard needs the internet; offline, it shows an "Offline" line instead of scores, and the game plays on.
 - On a slow CPU the model may take longer than 15 seconds; the Heartstone then answers with the written fallback.
-- The model sometimes writes its line in English while the game is in Turkish.
+- The model writes poor Turkish and sometimes answers in English while the game is in Turkish; its lines are best in English. It sometimes misses an indirect wish.
 - The build has been tested on one PC only (Windows 10, RTX 2060).
 
 ## AI use
 
-Code, models, shaders and documents were made with the help of Claude and Claude Code (Anthropic); every AI-assisted script says so in its header comment, and every use is logged in `Docs/PromptLog.md`. Third-party assets and their licences are listed in `Docs/Credits.md`. No audio is AI-generated.
+Code, models, shaders and documents were made with the help of Claude and Claude Code (Anthropic); every AI-assisted script says so in its header comment, and every use is logged in `Docs/PromptLog.md`. Third-party assets and their licences are listed in `Docs/Credits.md`, the licence texts are in `Docs/Licences/`. No audio is AI-generated.
